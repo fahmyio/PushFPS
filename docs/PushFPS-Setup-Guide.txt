@@ -302,15 +302,17 @@ PS5
      and press Fill in: PushFPS fills in your Account ID. Your PSN name itself does not work.
      Never paste an "NPSSO" code anywhere: it is your signed-in PSN session.
   5. Type the 8 digits and press Pair and save.
-  6. Press Connect. If the PS5 asks for the sign-in PIN of your PS5 user, type it under Sign-in PIN
-     in the same window.
+  6. Press Connect. If your PS5 user has a sign-in PIN, type it under Sign-in PIN in the same
+     window, before you press Connect or when the PS5 asks: PushFPS sends it when the PS5 asks for
+     it.
 
   Controller: connect it to the PC with a USB cable, or pair it with the PC's Bluetooth. PushFPS
   passes it on to the PS5 while its window is in front.
 
-  You pair once. Next time: open PS5 streaming and press Connect. To start a PS5 that is in rest
-  mode with the Wake button, also turn on Stay Connected to the Internet and Enable Turning On PS5
-  from Network under Settings > System > Power Saving > Features Available in Rest Mode.
+  You pair once. Next time: open PS5 streaming and press Connect. Connect also wakes a PS5 that is
+  in rest mode and waits for it to start; for that, turn on Stay Connected to the Internet and
+  Enable Turning On PS5 from Network under Settings > System > Power Saving > Features Available in
+  Rest Mode.
 
 Xbox (unofficial and experimental: it can stop working when Microsoft changes its service)
 
