@@ -1453,8 +1453,12 @@ QString QmlPlayerBridge::liveOpeningText() const {
     const auto& s = impl_->snapshot;
     if (s.running || s.failed || s.transport != engine::TransportState::Opening) return {};
     const QString status = veyra::ui::i18n::text(s.status);
-    if (s.remotePlay)
+    if (s.remotePlay) {
+        // PushFPS (remoteplay/PushWake.h): the console is being woken, is not taking sessions yet, or waits
+        // for its sign-in PIN: the engine's own sentence says which.
+        if (s.remotePinAsking || s.remotePinWrong || !s.remoteStartupMessage.empty()) return status;
         return status.contains(QStringLiteral("PIN")) ? status : tr("正在连接 PS5 · %1").arg(impl_->liveLabel);
+    }
     if (impl_->liveKind == QLatin1String("screen")) return tr("正在开始屏幕捕获…");
     if (s.capture) return tr("正在打开采集设备…");
     return {};

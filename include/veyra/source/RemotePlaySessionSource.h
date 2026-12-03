@@ -25,7 +25,14 @@ public:
     bool seek(const pipeline::Rational&) override { return false; }
     void close() noexcept override;
     void controller(remoteplay::ControllerState state);
-    void loginPin(std::string pin);
+    // PushFPS: true when a running session took the PIN (it goes to the console now if it is asking, or when
+    // it asks); false when no session is there to take it.
+    bool loginPin(std::string pin);
+    // PushFPS (remoteplay/PushWake.h): what the user is told while a connection starts. message: the console
+    // is being woken, or is not taking sessions yet (empty: the plain "connecting"). pinAsking: the console
+    // waits for a sign-in PIN nobody has typed. pinWrong: it refused the one that was sent.
+    struct StartupStatus {std::wstring message;bool pinAsking=false,pinWrong=false;};
+    StartupStatus startupStatus()const {std::lock_guard lock(mutex_);return startup_;}
     // PushFPS voice chat: any thread; the owner mutes or unmutes on its next pass. microphoneLive() says
     // whether the console hears this PC's microphone now.
     void microphoneMuted(bool muted) noexcept { microphoneMuted_.store(muted); }
@@ -73,6 +80,7 @@ private:
     uint64_t skipped_=0;
     Rates rates_;
     RecoveryStatus recovery_;
+    StartupStatus startup_;   // under mutex_
     uint64_t publishedSequence_=0;
     remoteplay::ControllerFeedback feedback_;
     sink::CaptureAudioSession audio_;

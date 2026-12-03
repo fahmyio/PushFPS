@@ -2,6 +2,7 @@
 #include "../QmlPlayerBridge_p.h"
 #include "veyra/engine/MicrophoneCapture.h"   // PushFPS voice chat (ps5Connect)
 #include "veyra/remoteplay/PushStreamPad.h"   // PushFPS 4.5.9: when the Xbox controller timer stops
+#include "veyra/remoteplay/PushWake.h"        // PushFPS: the sign-in PIN's shape (ps5Connect, ps5SendLoginPin)
 
 namespace veyra::ui {
 // --- PS5 Remote Play (P4-e) ---------------------------------------------------
@@ -29,6 +30,9 @@ QVariantMap QmlPlayerBridge::ps5() const {
     // PushFPS voice chat: muted by the key, and whether the console hears this PC's microphone now.
     out["micMuted"] = impl_->ps5MicMuted;
     out["micLive"] = s.remotePlay && s.remoteMicrophoneLive;
+    // PushFPS: the console waits for the sign-in PIN (nobody typed one), or refused the one it was sent.
+    out["pinAsking"] = impl_->ps5PinPrompt != 0;
+    out["pinWrong"] = impl_->ps5PinPrompt == 2;
 #else
     out["available"] = false;
 #endif
@@ -459,10 +463,16 @@ void QmlPlayerBridge::ps5Pair(const QString& pinText) {
     Q_UNUSED(pinText);
 #endif
 }
-bool QmlPlayerBridge::ps5Connect() {
+bool QmlPlayerBridge::ps5Connect(const QString& loginPin) {
 #ifdef VEYRA_ENABLE_REMOTEPLAY
     auto& i = *impl_;
     if (i.ps5Busy) return false;
+    // PushFPS: a PIN left in the field goes with the connection and is sent when the console asks.
+    std::string typedPin = asciiOnly(loginPin.trimmed());
+    if (!loginPin.trimmed().isEmpty() && !remoteplay::wake::validPin(typedPin)) {
+        SecureZeroMemory(typedPin.data(), typedPin.size());
+        i.ps5Status = tr("登录 PIN 必须为数字。"); emit ps5Changed(); return false;
+    }
     const auto path = i.ps5Profile.empty() ? std::filesystem::path{} : remoteplay::profileDirectory() / i.ps5Profile;
     auto saved = path.empty() ? std::nullopt : remoteplay::loadProfile(path);
     const auto host = asciiOnly(i.ps5Form.value("host").toString());
@@ -479,6 +489,11 @@ bool QmlPlayerBridge::ps5Connect() {
     saved->host = host; saved->video = ps5Video(i.ps5Form); saved->viewOnly = i.ps5Form.value("viewOnly").toBool();
     if (!remoteplay::saveProfile(path, *saved)) { i.ps5Status = tr("保存连接设置失败，请检查目录权限。"); emit ps5Changed(); return false; }
     source::RemotePlayConnectDesc desc; desc.request = std::move(*saved);
+    // PushFPS (remoteplay/PushWake.h): Connect is the user's own word, so a console in rest mode is woken and
+    // waited for, and one that is still starting is asked again.
+    desc.wakeConsole = true;
+    desc.loginPin = typedPin;
+    SecureZeroMemory(typedPin.data(), typedPin.size());
     const int decode = std::clamp(i.ps5Form.value("decode").toInt(), 0, 2);
     desc.decodeMode = static_cast<source::RemotePlayConnectDesc::DecodeMode>(decode);
     desc.highQualitySampling = i.ps5Form.value("sampling").toInt() == 1;
@@ -537,10 +552,11 @@ bool QmlPlayerBridge::ps5Connect() {
     });
     i.ps5Watching = true;
     i.ps5MicMuted = false; i.ps5MicNoticed = false;   // a new session starts unmuted (PushFPS voice chat)
+    i.ps5PinPrompt = 0;
     rememberSource(QStringLiteral("ps5"), QString::fromStdString(host));
     i.ps5Status = tr("连接已开始。需要登录 PIN 时在下方提交。关闭面板不停止串流。");
-    veyra::log::info("remoteplay-ui", std::format("connect quality={} codec={} bitrate={} decode={} viewOnly={}",
-        i.ps5Form.value("quality").toInt(), i.ps5Form.value("codec").toInt(), i.ps5Form.value("bitrate").toInt(), decode, viewOnly));
+    veyra::log::info("remoteplay-ui", std::format("connect quality={} codec={} bitrate={} decode={} viewOnly={} pinGiven={}",
+        i.ps5Form.value("quality").toInt(), i.ps5Form.value("codec").toInt(), i.ps5Form.value("bitrate").toInt(), decode, viewOnly, !loginPin.trimmed().isEmpty()));
     emit ps5Changed();
     return true;
 #else
@@ -677,15 +693,26 @@ void QmlPlayerBridge::ps5FinishSignIn(const QString& pasted) {
     Q_UNUSED(pasted);
 #endif
 }
-void QmlPlayerBridge::ps5SendLoginPin(const QString& pin) {
+bool QmlPlayerBridge::ps5SendLoginPin(const QString& pin) {
 #ifdef VEYRA_ENABLE_REMOTEPLAY
-    const auto text = pin.trimmed();
-    if (text.isEmpty() || !std::all_of(text.begin(), text.end(), [](QChar c) { return c.isDigit(); })) {
-        impl_->ps5Status = tr("登录 PIN 必须为数字。"); emit ps5Changed(); return;
+    std::string digits = asciiOnly(pin.trimmed());
+    if (!remoteplay::wake::validPin(digits)) {
+        SecureZeroMemory(digits.data(), digits.size());
+        impl_->ps5Status = tr("登录 PIN 必须为数字。"); emit ps5Changed(); return false;
     }
-    impl_->engine.remotePlayLoginPin(text.toStdString());
+    // PushFPS: only a running connection takes it (it goes to the console now if it is asking, or when it asks).
+    // Before, a PIN submitted with no connection was dropped without a word and its field emptied.
+    const auto& s = impl_->snapshot;
+    const bool asked = (s.remotePlay && (s.remotePinAsking || s.remotePinWrong)) || impl_->engine.remoteControlStatus().pinRequired;
+    const bool taken = impl_->engine.remotePlayLoginPin(digits);
+    SecureZeroMemory(digits.data(), digits.size());
+    veyra::log::info("remoteplay-ui", std::format("sign-in PIN submitted taken={} consoleAsking={}", taken, asked));
+    if (!taken) emit notice(tr("现在没有等待登录 PIN 的 PS5 连接。把 PIN 留在框里再点“连接”，PS5 提示时会自动发送。"), false);
+    else if (!asked) emit notice(tr("已记下登录 PIN，PS5 提示时自动发送。"), false);
+    return taken;
 #else
     (void)pin; // RemotePlay disabled: keep the QML-callable symbol but no backend.
+    return false;
 #endif
 }
 void QmlPlayerBridge::ps5ToggleMicMute() {
@@ -767,6 +794,21 @@ void QmlPlayerBridge::tickPs5() {
         }
         if (message != i.ps5Status) { i.ps5Status = message; changed = true; }
         if (!active && !s.remotePlay) i.ps5Watching = false;
+    }
+    // PushFPS (remoteplay/PushWake.h): the console waits for the sign-in PIN and none was typed before, or it
+    // refused the one it was sent. The PS5 dialog comes up at its PIN field (Connect closed it a moment ago):
+    // the console does not wait for ever, and the field is at the dialog's far end.
+    {
+        const auto& s = i.snapshot;
+        const bool starting = s.remotePlay && !s.failed && !s.running;
+        const int prompt = !starting ? 0 : s.remotePinWrong ? 2 : s.remotePinAsking ? 1 : 0;
+        if (prompt != i.ps5PinPrompt) {
+            i.ps5PinPrompt = prompt;
+            changed = true;
+            veyra::log::info("remoteplay-ui", std::format("sign-in PIN prompt={}", prompt));
+            if (prompt == 2) emit notice(tr("PS5 没有接受这个登录 PIN，请重新输入"), true);
+            if (prompt) emit navigate(QStringLiteral("ps5"));
+        }
     }
     // PushFPS (remoteplay/PushPadChoice.h): a PS5 or Xbox stream that plays while no controller is found on
     // this PC says so once. The dialog's status line says it too, but the dialog closes when the stream starts.

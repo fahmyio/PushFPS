@@ -1239,6 +1239,11 @@ target_include_directories(veyra_push_stream_size_tests PRIVATE ${CMAKE_CURRENT_
 add_executable(veyra_push_retry_wait_tests tests/unit/PushRetryWaitTests.cpp)
 target_compile_features(veyra_push_retry_wait_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_push_retry_wait_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# PushFPS: a PS5 in rest mode, still starting, or asking for its sign-in PIN (remoteplay/PushWake.h) and
+# the PIN's deadline in remoteplay/StreamRecovery.h; pure, also builds with g++.
+add_executable(veyra_push_wake_tests tests/unit/PushWakeTests.cpp)
+target_compile_features(veyra_push_wake_tests PRIVATE cxx_std_20)
+target_include_directories(veyra_push_wake_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 add_executable(veyra_push_free_sync_tests tests/unit/PushFreeSyncTests.cpp)
 target_compile_features(veyra_push_free_sync_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_push_free_sync_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

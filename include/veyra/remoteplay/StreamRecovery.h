@@ -7,7 +7,7 @@ namespace veyra::remoteplay {
 class StreamRecovery {
 public:
     enum class Action {Wait,Keyframe,Reconnect,Fail};
-    void beginAttempt(int64_t now){lastProgress_=now;healthySince_=-1;keyframes_=0;currentVideo_=false;}
+    void beginAttempt(int64_t now){lastProgress_=now;healthySince_=-1;keyframes_=0;currentVideo_=false;pinWait_=false;}
     bool frame(int64_t now){
         if(!currentVideo_||healthySince_<0||now<lastProgress_||now-lastProgress_>=1000)healthySince_=now;
         lastProgress_=now;keyframes_=0;everVideo_=currentVideo_=true;
@@ -15,8 +15,12 @@ public:
         return false;
     }
     Action poll(int64_t now,bool loginPin,bool failed,bool retryAllowed=true,bool startupRetryAllowed=false){
+        // PushFPS: the wait for the sign-in PIN is the user's time, not the stream's. Once it ends the first
+        // picture gets its whole allowance; before, a PIN given later than 30 s after the attempt began
+        // connected and was given up in the same pass (silent was already past 30000).
+        if(loginPin){pinWait_=true;return now-lastProgress_>=120000?Action::Fail:Action::Wait;}
+        if(pinWait_){pinWait_=false;if(!failed&&!currentVideo_)lastProgress_=now;}
         const auto silent=now-lastProgress_;
-        if(loginPin)return silent>=120000?Action::Fail:Action::Wait;
         if(failed&&!retryAllowed)return Action::Fail;
         // Each rebuilt session needs its own handshake/first-frame allowance.
         // A previous session having video must not shorten a new handshake.
@@ -31,6 +35,6 @@ public:
     unsigned episodeRetries()const{return episodeRetries_;}
 private:
     int64_t lastProgress_=0,healthySince_=-1;unsigned keyframes_=0,reconnects_=0,episodeRetries_=0;
-    bool everVideo_=false,currentVideo_=false;
+    bool everVideo_=false,currentVideo_=false,pinWait_=false;
 };
 }

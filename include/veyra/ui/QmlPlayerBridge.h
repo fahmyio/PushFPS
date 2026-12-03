@@ -883,13 +883,17 @@ public:
     Q_INVOKABLE void ps5SelectProfile(const QString& id);
     Q_INVOKABLE void ps5Scan();
     Q_INVOKABLE void ps5Pair(const QString& pin);
-    Q_INVOKABLE bool ps5Connect();
+    // PushFPS: loginPin is the sign-in PIN in the dialog's field, if any: it is sent when the console asks.
+    // A console in rest mode is woken and waited for (remoteplay/PushWake.h).
+    Q_INVOKABLE bool ps5Connect(const QString& loginPin = QString());
     Q_INVOKABLE void ps5Wake();
     Q_INVOKABLE void ps5Forget();
     Q_INVOKABLE void ps5OpenAccountChecker();
     // PushFPS: the address Sony's sign-in page landed on (or its code); fills in the Account ID.
     Q_INVOKABLE void ps5FinishSignIn(const QString& pasted);
-    Q_INVOKABLE void ps5SendLoginPin(const QString& pin);
+    // PushFPS: true when a running connection took the PIN (the field is emptied then). With no connection
+    // the PIN stays in its field for Connect, and a toast says so.
+    Q_INVOKABLE bool ps5SendLoginPin(const QString& pin);
     // PushFPS voice chat: mute or unmute this PC's microphone in a PS5 stream (shortcut micMute, F2 unless changed).
     Q_INVOKABLE void ps5ToggleMicMute();
     Q_INVOKABLE void ps5Cancel();

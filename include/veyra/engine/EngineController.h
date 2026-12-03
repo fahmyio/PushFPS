@@ -249,6 +249,10 @@ struct PlayerSnapshot {
     bool gpuFailed=false;
     int remotePlayState=0; uint64_t remotePlaySkipped=0;
     bool remoteRecovering=false;unsigned remoteReconnectAttempts=0;std::wstring remoteRecoveryMessage;
+    // PushFPS (remoteplay/PushWake.h): while a PS5 connection starts. The message says that the console is being
+    // woken or is not taking sessions yet (empty: plain "connecting"); the console waits for a sign-in PIN
+    // nobody has typed; it refused the one that was sent.
+    std::wstring remoteStartupMessage;bool remotePinAsking=false,remotePinWrong=false;
     remoteplay::SessionInbox::Snapshot remoteStream;
     double remoteReceivedFps=0,remoteDecodedFps=0;bool remoteRatesReady=false;uint64_t remoteReceived=0,remoteDecoded=0,remoteIngressDropped=0;
     bool remoteMicrophoneLive=false;   // PushFPS voice chat: the console hears this PC's microphone now
@@ -277,7 +281,8 @@ public:
     void openRemotePlay(HWND, source::RemotePlayConnectDesc, PlayerOptions);
     remoteplay::ControllerFeedback remotePlayFeedback();
     void remotePlayController(const remoteplay::ControllerState&);
-    void remotePlayLoginPin(std::string);
+    // PushFPS: true when a running session (the PS5 stream, else PS5 手柄控制) took the PIN.
+    bool remotePlayLoginPin(std::string);
     // PushFPS voice chat: mute or unmute this PC's microphone in a PS5 stream (not PS5 controller control).
     void remotePlayMicrophoneMuted(bool);
     // PS5 手柄控制 beside a capture card: a controller-only Remote Play session

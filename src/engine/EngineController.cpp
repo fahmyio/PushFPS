@@ -220,7 +220,7 @@ void EngineController::openRemotePlay(HWND window,source::RemotePlayConnectDesc 
 remoteplay::ControllerFeedback EngineController::remotePlayFeedback(){std::lock_guard lock(mutex_);if(activeRemote_)return activeRemote_->takeFeedback();return controlRemote_?controlRemote_->takeFeedback():remoteplay::ControllerFeedback{};}
 void EngineController::remotePlayController(const remoteplay::ControllerState& state){std::lock_guard lock(mutex_);if(activeRemote_)activeRemote_->controller(state);else if(controlRemote_)controlRemote_->controller(state);}
 void EngineController::remotePlayMicrophoneMuted(bool muted){std::lock_guard lock(mutex_);if(activeRemote_)activeRemote_->microphoneMuted(muted);}
-void EngineController::remotePlayLoginPin(std::string pin){std::lock_guard lock(mutex_);if(activeRemote_)activeRemote_->loginPin(std::move(pin));else if(controlRemote_)controlRemote_->loginPin(std::move(pin));}
+bool EngineController::remotePlayLoginPin(std::string pin){std::lock_guard lock(mutex_);if(activeRemote_)return activeRemote_->loginPin(std::move(pin));return controlRemote_&&controlRemote_->loginPin(std::move(pin));}
 void EngineController::startRemoteControl(source::RemotePlayConnectDesc desc){
     desc.controlOnly=true;desc.request.viewOnly=false;
     auto request=std::make_shared<source::RemotePlayConnectDesc>(std::move(desc));
@@ -475,6 +475,7 @@ PlayerSnapshot EngineController::snapshot()const{
         copy.remoteReceived=s.video.accessUnits;copy.remoteDecoded=s.decodedFrames;copy.remoteIngressDropped=s.video.dropped;
         copy.remotePlaySkipped=activeRemote->skipped();copy.captureAudio=activeRemote->audioState();copy.audioAvailable=copy.captureAudio.available;
         copy.remoteMicrophoneLive=activeRemote->microphoneLive();
+        const auto starting=activeRemote->startupStatus();copy.remoteStartupMessage=starting.message;copy.remotePinAsking=starting.pinAsking;copy.remotePinWrong=starting.pinWrong;
     }
 #endif
 #ifdef VEYRA_ENABLE_MOONLIGHT
@@ -700,13 +701,23 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     ctx.device()->AddRef();remoteRequest->decodeDevice=std::shared_ptr<ID3D12Device>(ctx.device(),[](ID3D12Device* device){device->Release();});
                     if(!remote->connect(std::move(*remoteRequest))){status(L"PS5 连接失败，请查看诊断",true);break;}
                     remoteRequest.reset();
+                    // PushFPS (remoteplay/PushWake.h): what the console is waited for, said when it changes: it is
+                    // being woken, it is not taking sessions yet, it asks for the sign-in PIN, it refused the PIN.
+                    std::wstring startupSaid=L"正在连接 PS5…";
                     while(!stop_){
                         const AVFrame* first=nullptr;const auto result=remote->read(cachedPacket,&first);
                         const auto state=remote->sessionSnapshot().state;
                         {std::lock_guard lock(mutex_);snapshot_.remotePlayState=int(state);}
                         if(result==source::SourceReadStatus::Frame){cachedFrame=av_frame_clone(first);break;}
                         if(result==source::SourceReadStatus::Error){const auto recovery=remote->recoveryStatus();status(recovery.message.empty()?L"PS5 未返回可解码画面，请检查主机及网络后重新连接。":recovery.message,true);break;}
-                        if(state==remoteplay::SessionState::LoginPinRequired)status(L"PS5 要求登录 PIN，请在串流面板输入");
+                        {
+                            const auto starting=remote->startupStatus();
+                            std::wstring say=L"正在连接 PS5…";
+                            if(starting.pinWrong)say=L"PS5 没有接受这个登录 PIN，请重新输入";
+                            else if(starting.pinAsking)say=L"PS5 要求登录 PIN，请在串流面板输入";
+                            else if(!starting.message.empty())say=starting.message;
+                            if(say!=startupSaid){startupSaid=say;status(startupSaid);}
+                        }
                         std::this_thread::sleep_for(std::chrono::milliseconds(2));
                     }
                     if(stop_||!cachedFrame)break;

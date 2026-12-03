@@ -12,6 +12,8 @@ Rectangle {
     // Every keystroke. editingFinished alone needs Enter or a focus change: typing a
     // value and clicking 连接 (which takes no focus) or closing the dialog lost it.
     signal typed(string text)
+    // PushFPS: Enter in the box (a sign-in PIN is typed and sent without reaching for the button).
+    signal accepted()
     // PushFPS: puts the caret in the box with its text selected, so an address can be pasted at once.
     function focusEditor() { field.forceActiveFocus(); field.selectAll() }
     implicitHeight: 30
@@ -30,6 +32,7 @@ Rectangle {
         font.pixelSize: Theme.fsBody
         selectByMouse: true
         onEditingFinished: parent.edited(text)
+        onAccepted: parent.accepted()
         onTextEdited: parent.typed(text)
     }
     Text {

@@ -18,9 +18,23 @@ DialogLayer {
     onActionTriggered: label => {
         if (label === qsTr("断开")) { veyra.ps5Cancel(); return }
         if (label === qsTr("取消")) { if (veyra.ps5.busy) veyra.ps5Cancel(); else dialogHost.close(); return }
-        if (veyra.ps5Connect()) { dialogHost.close(); dialogHost.startPs5() }
+        // PushFPS: a sign-in PIN left in its field goes with the connection and is sent when the PS5 asks.
+        if (veyra.ps5Connect(loginPin.text.trim())) { loginPin.text = ""; dialogHost.close(); dialogHost.startPs5() }
         else ps5Dialog.showStatus()
     }
+    // PushFPS: the PS5 waits for its sign-in PIN (veyra.ps5.pinAsking: none was typed before connecting, or the
+    // one sent was refused). The bridge opens this dialog then; the field is at its far end, so it is brought
+    // into view with the caret in it. A dialog fades in and its layout settles a moment later: hence the timer.
+    readonly property bool pinWanted: veyra.ps5.pinAsking === true
+    function showLoginPin() {
+        if (dialogHost.dialog !== "ps5") return
+        const view = ps5Dialog.bodyViewport
+        view.contentY = Math.max(0, view.contentHeight - view.height)
+        loginPin.focusEditor()
+    }
+    function submitLoginPin() { if (veyra.ps5SendLoginPin(loginPin.text.trim()) === true) loginPin.text = "" }
+    onPinWantedChanged: if (pinWanted) pinFocus.restart()
+    Timer { id: pinFocus; interval: 260; onTriggered: ps5Dialog.showLoginPin() }
     // PushFPS: whether the Account ID box holds something shaped like an ID (digits, or the 12 characters
     // ending in =). Only for how loud the Get Account ID button is; pairing itself decides what is valid.
     readonly property bool accountLooksRight: {
@@ -34,6 +48,7 @@ DialogLayer {
         function onDialogChanged() {
             if (dialogHost.dialog !== "ps5") return
             veyra.ps5Load()
+            if (ps5Dialog.pinWanted) pinFocus.restart()
             // PushFPS: with nothing paired and no address yet, look for the PS5 straight away (what Search
             // does), so the address is filled in before the first field is touched.
             if (veyra.ps5.available === true && veyra.ps5Profiles.length === 0 && (veyra.ps5.host || "").length === 0 && veyra.ps5.busy !== true)
@@ -214,12 +229,24 @@ DialogLayer {
     DialogSection { text: qsTr("登录 PIN") }
     DialogGroup {
         VRow {
+            objectName: "ps5-login-pin-row"
             label: qsTr("PS5 提示时填写")
-            hint: qsTr("不是 8 位配对码")
+            // PushFPS: it can be typed before connecting (it is sent when the PS5 asks, which is right after a
+            // PS5 with a sign-in PIN wakes), and the row says when the PS5 is waiting for it or refused it.
+            hint: veyra.ps5.pinWrong === true ? qsTr("PS5 没有接受这个登录 PIN，请重新输入")
+                  : ps5Dialog.pinWanted ? qsTr("PS5 正在等待登录 PIN：输入后按回车")
+                  : qsTr("不是 8 位配对码。可以在连接前先填好，PS5 提示时自动发送")
+            hintColor: ps5Dialog.pinWanted ? Theme.warn : Theme.t3
+            hintBelow: true
             RowLayout {
                 spacing: 6
-                DialogTextField { id: loginPin; implicitWidth: 120 }
-                VButton { text: qsTr("提交"); ghost: true; onClicked: { veyra.ps5SendLoginPin(loginPin.text); loginPin.text = "" } }
+                DialogTextField { id: loginPin; objectName: "ps5-login-pin"; implicitWidth: 120; onAccepted: ps5Dialog.submitLoginPin() }
+                // The field stays as it is when no connection took the PIN: Connect takes it from there.
+                VButton {
+                    objectName: "ps5-login-pin-submit"; text: qsTr("提交")
+                    primary: ps5Dialog.pinWanted; ghost: !ps5Dialog.pinWanted
+                    onClicked: ps5Dialog.submitLoginPin()
+                }
             }
         }
     }

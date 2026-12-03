@@ -61,6 +61,7 @@ endif()
 target_compile_definitions(chiaki-lib PRIVATE MINIUPNP_STATICLIB)
 add_library(veyra_remoteplay_chiaki STATIC
     "${VEYRA_ROOT}/src/remoteplay/ChiakiBackend.cpp"
+    "${VEYRA_ROOT}/src/remoteplay/PushConsoleWake.cpp"
     "${VEYRA_ROOT}/src/remoteplay/ChiakiRegistration.cpp"
     "${VEYRA_ROOT}/src/remoteplay/ProfileStore.cpp"
     "${VEYRA_ROOT}/src/remoteplay/Discovery.cpp")
@@ -75,3 +76,13 @@ target_link_libraries(veyra_remoteplay_feedback_wire_tests PRIVATE chiaki-lib ws
 enable_testing()
 add_test(NAME remoteplay-feedback-wire COMMAND veyra_remoteplay_feedback_wire_tests)
 set_tests_properties(remoteplay-feedback-wire PROPERTIES TIMEOUT 15)
+# PushFPS: waking a PS5 from rest mode and signing in with its PIN, against a console simulated on
+# loopback (UDP 9302, TCP 9295). The real wake, Chiaki adapter and pinned Chiaki session; no console
+# is contacted. Where a port is taken on the machine the test says so and passes without running.
+add_executable(veyra_push_wake_wire_tests
+    "${VEYRA_ROOT}/tests/remoteplay/wake/WakeWireTests.cpp")
+target_compile_features(veyra_push_wake_wire_tests PRIVATE cxx_std_20)
+target_compile_definitions(veyra_push_wake_wire_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(veyra_push_wake_wire_tests PRIVATE veyra_remoteplay_chiaki chiaki-lib ws2_32)
+add_test(NAME remoteplay-wake-wire COMMAND veyra_push_wake_wire_tests)
+set_tests_properties(remoteplay-wake-wire PROPERTIES TIMEOUT 120)

@@ -2469,6 +2469,62 @@
     }
    ],
    "needs_hardware": "an Xbox console and a Microsoft account, played through PushFPS's Xbox streaming"
+  },
+  {
+   "id": "F92",
+   "what": "Connect wakes a PS5 that is in rest mode and waits for it: the wake goes out when the console answers \"rest mode\" and is repeated until it answers \"ready\", the session starts only then and is tried again for a bounded time while the console is still starting; a sign-in PIN typed before connecting is sent once when the console asks, a wrong one is never repeated, the PIN's wait is not taken from the first picture's time, and what a connection that ended says reads in the interface language with its codes",
+   "guards": [
+    {
+     "file": "tests/unit/PushWakeTests.cpp",
+     "ci": "veyra_push_wake_tests",
+     "contains": "A console in rest mode that starts 18 s after the wake it hears"
+    },
+    {
+     "file": "tests/unit/PushWakeTests.cpp",
+     "ci": "veyra_push_wake_tests",
+     "contains": "The wrong one is never sent a second time"
+    },
+    {
+     "file": "tests/unit/PushWakeTests.cpp",
+     "ci": "veyra_push_wake_tests",
+     "contains": "later than 30 s after the attempt began connected and was given up in the same pass"
+    },
+    {
+     "file": "tests/remoteplay/wake/WakeWireTests.cpp",
+     "ci": "veyra_push_wake_wire_tests",
+     "contains": "a console in rest mode is woken and waited for"
+    },
+    {
+     "file": "tests/remoteplay/wake/WakeWireTests.cpp",
+     "ci": "veyra_push_wake_wire_tests",
+     "contains": "a sleeping console with a PIN typed before connecting"
+    },
+    {
+     "file": "tests/remoteplay/wake/WakeWireTests.cpp",
+     "ci": "veyra_push_wake_wire_tests",
+     "contains": "a wrong PIN is not repeated and the right one is taken"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_ps5_pairing.qml",
+     "ci": "tst_push_ps5_pairing",
+     "contains": "test_a_sign_in_pin_in_its_field_goes_with_connect"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_ps5_pairing.qml",
+     "ci": "tst_push_ps5_pairing",
+     "contains": "test_a_submitted_pin_stays_until_a_connection_takes_it"
+    },
+    {
+     "file": "tests/unit/UiLanguageTests.cpp",
+     "ci": "veyra_ui_i18n_tests",
+     "contains": "a PS5 ending is not translated"
+    },
+    {
+     "file": "src/source/RemotePlaySessionSource.cpp",
+     "contains": "remoteplay::wakeConsoleAndWait("
+    }
+   ],
+   "needs_hardware": "a PS5 in rest mode whose user has a sign-in PIN, on the same network as the PC"
   }
  ]
 }

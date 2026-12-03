@@ -45,6 +45,10 @@ struct NativeSnapshot {
     bool startupRetryAllowed=false; // Only transient RP_IN_USE, never an auth rejection.
     int64_t serverTargetBitrate=-1; // Raw upstream field; diagnostic opt-in only.
     uint64_t qualityReports=0;
+    // PushFPS (remoteplay/PushWake.h): sign-in PIN requests of this session, how many of them said the PIN
+    // before was wrong, and the console's own reason for a refused session request (0: none given).
+    std::uint64_t loginPinRequests=0,loginPinRejected=0;
+    std::uint32_t applicationReason=0;
 };
 BackendResult initializeChiaki();
 class ChiakiBackend {

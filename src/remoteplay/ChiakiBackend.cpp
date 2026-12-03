@@ -2,6 +2,7 @@
 // Uses chiaki-ng's AGPL-3.0-only + OpenSSL-exception APIs; retain both licenses.
 // Windows native initialization and source regression evidence: see execution log.
 #include "veyra/remoteplay/ChiakiBackend.h"
+#include "veyra/remoteplay/PushWake.h"
 #include <chiaki/session.h>
 #if !defined(CHIAKI_VEYRA_VIDEO_METADATA_API) || CHIAKI_VEYRA_VIDEO_METADATA_API != 1
 #error The reviewed Chiaki video metadata patch is required
@@ -24,6 +25,18 @@
 namespace veyra::remoteplay {
 static_assert(CHIAKI_PSN_ACCOUNT_ID_SIZE == 8);
 static_assert(CHIAKI_SESSION_AUTH_SIZE == 16);
+// PushFPS: remoteplay/PushWake.h names the quit reasons by number; these keep it in step with the pinned Chiaki.
+static_assert(CHIAKI_QUIT_REASON_NONE == wake::kQuitNone && CHIAKI_QUIT_REASON_STOPPED == wake::kQuitStopped);
+static_assert(CHIAKI_QUIT_REASON_SESSION_REQUEST_UNKNOWN == wake::kQuitSessionRequestUnknown);
+static_assert(CHIAKI_QUIT_REASON_SESSION_REQUEST_CONNECTION_REFUSED == wake::kQuitSessionRequestRefused);
+static_assert(CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_IN_USE == wake::kQuitInUse && CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_CRASH == wake::kQuitCrash);
+static_assert(CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_VERSION_MISMATCH == wake::kQuitVersionMismatch);
+static_assert(CHIAKI_QUIT_REASON_CTRL_UNKNOWN == wake::kQuitCtrlUnknown && CHIAKI_QUIT_REASON_CTRL_CONNECT_FAILED == wake::kQuitCtrlConnectFailed);
+static_assert(CHIAKI_QUIT_REASON_CTRL_CONNECTION_REFUSED == wake::kQuitCtrlRefused && CHIAKI_QUIT_REASON_STREAM_CONNECTION_UNKNOWN == wake::kQuitStreamUnknown);
+static_assert(CHIAKI_QUIT_REASON_STREAM_CONNECTION_REMOTE_DISCONNECTED == wake::kQuitRemoteDisconnected);
+static_assert(CHIAKI_QUIT_REASON_STREAM_CONNECTION_REMOTE_SHUTDOWN == wake::kQuitRemoteShutdown && CHIAKI_QUIT_REASON_PSN_REGIST_FAILED == wake::kQuitPsnRegistFailed);
+static_assert(CHIAKI_RP_APPLICATION_REASON_REGIST_FAILED == wake::kReasonRegistFailed && CHIAKI_RP_APPLICATION_REASON_INVALID_PSN_ID == wake::kReasonInvalidPsnId);
+static_assert(CHIAKI_RP_APPLICATION_REASON_RP_VERSION == wake::kReasonVersion);
 namespace {
 void wipe(void* ptr,std::size_t n) noexcept {
     auto* p=static_cast<volatile unsigned char*>(ptr);
@@ -64,6 +77,10 @@ struct ChiakiBackend::Impl {
     std::atomic<uint64_t> callbackRejected=0,transportErrors=0,assemblyErrors=0;
     std::atomic<int64_t> serverTargetBitrate=-1;
     std::atomic<uint64_t> qualityReports=0;
+    // PushFPS (remoteplay/PushWake.h): how often the console asked for the sign-in PIN, how many of those times it
+    // said the PIN before was wrong, and its own answer to a refused session request. Counts and one number only.
+    std::atomic<std::uint64_t> pinRequests=0,pinRejected=0;
+    std::atomic<std::uint32_t> applicationReason=0;
     // PS5 手柄控制: set before the session starts, read only by the callbacks.
     bool discardMedia=false;
     // Only the upstream audio/Opus callback thread reads/writes these fields.
@@ -86,6 +103,12 @@ struct ChiakiBackend::Impl {
             int target=-1;
             if(std::sscanf(message,"StreamConnection received connection quality: target_bitrate=%d,",&target)==1&&target>=0){self.serverTargetBitrate=target;++self.qualityReports;}
         }
+        // PushFPS: the console's own reason for refusing a session request (session.c logs it as an error); the
+        // quit reason folds every one it does not know into "unknown". Only the number is kept.
+        if(message&&level==CHIAKI_LOG_ERROR){
+            unsigned reason=0;
+            if(std::sscanf(message,"Reported Application Reason: %x",&reason)==1)self.applicationReason=static_cast<std::uint32_t>(reason);
+        }
         // Raw upstream log strings/hexdumps may contain keys. Do not forward them.
         if(level==CHIAKI_LOG_ERROR)++self.errors;
         if(level==CHIAKI_LOG_WARNING)++self.warnings;
@@ -101,7 +124,10 @@ struct ChiakiBackend::Impl {
         if(!event||!self.active.load())return;
         switch(event->type){
         case CHIAKI_EVENT_CONNECTED:self.connected=true;self.token.connected();break;
-        case CHIAKI_EVENT_LOGIN_PIN_REQUEST:self.token.loginPinRequired();break;
+        case CHIAKI_EVENT_LOGIN_PIN_REQUEST:
+            // Counted before the state changes, so whoever sees the state also sees the request.
+            if(event->login_pin_request.pin_incorrect)++self.pinRejected;
+            ++self.pinRequests;self.token.loginPinRequired();break;
         case CHIAKI_EVENT_QUIT:
             self.connected=false;self.quitReason=static_cast<int>(event->quit.reason);
             // A remote termination is not a successful decoded EOF.
@@ -329,6 +355,7 @@ NativeSnapshot ChiakiBackend::snapshot()const{
     NativeSnapshot out{s.started.load(),s.connected.load(),s.warnings.load(),s.errors.load(),s.videoCallbacks.load(),s.audioCallbacks.load(),s.quitReason.load(),s.apiError.load()};
     out.callbackRejected=s.callbackRejected;out.transportErrors=s.transportErrors;out.assemblyErrors=s.assemblyErrors;
     out.serverTargetBitrate=s.serverTargetBitrate;out.qualityReports=s.qualityReports;
+    out.loginPinRequests=s.pinRequests;out.loginPinRejected=s.pinRejected;out.applicationReason=s.applicationReason;
     // Upstream packet window may reset itself; do not label this cumulative UDP.
     if(s.initialized)chiaki_packet_stats_get(&s.session.stream_connection.packet_stats,false,&out.packetReceived,&out.packetLost);
     // After a stopped session the PS5 may briefly still report RP_IN_USE.

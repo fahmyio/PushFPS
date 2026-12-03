@@ -538,6 +538,7 @@ struct QmlPlayerBridge::Impl {
     std::wstring ps5Profile;                 // file name inside profileDirectory()
     QVariantList ps5ProfileList;
     bool ps5Watching = false;
+    int ps5PinPrompt = 0;   // PushFPS: 0 nothing, 1 the console asks for the sign-in PIN, 2 it refused the one sent
     bool ps5MicMuted = false, ps5MicNoticed = false, ps5MicLiveSeen = false;   // PushFPS voice chat
     struct Ps5Outcome { std::wstring message; std::vector<std::pair<std::string, std::string>> hosts; std::wstring savedPath; bool refreshProfiles = false; };
     std::mutex ps5Mutex;

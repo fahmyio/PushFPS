@@ -574,8 +574,9 @@ DialogLayer {
             hint: qsTr("PS5 提示时填写，不是 8 位配对码")
             RowLayout {
                 spacing: 6
-                DialogTextField { id: controlPin; objectName: "capture-ps5-pin"; implicitWidth: 120 }
-                VButton { text: qsTr("提交"); ghost: true; onClicked: { veyra.ps5SendLoginPin(controlPin.text); controlPin.text = "" } }
+                // PushFPS: Enter sends it too, and it stays in the box when no connection took it.
+                DialogTextField { id: controlPin; objectName: "capture-ps5-pin"; implicitWidth: 120; onAccepted: controlPinSend.clicked() }
+                VButton { id: controlPinSend; text: qsTr("提交"); ghost: true; onClicked: { if (veyra.ps5SendLoginPin(controlPin.text.trim()) !== false) controlPin.text = "" } }
             }
         }
         VRow {

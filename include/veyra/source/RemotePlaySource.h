@@ -36,6 +36,13 @@ struct RemotePlayConnectDesc {
     // protocol has no "stop sending media" switch, so the console still sends a
     // keepalive stream; only this side drops it.
     bool controlOnly=false;
+    // PushFPS (remoteplay/PushWake.h): a connection the user started with Connect. A console in rest mode is
+    // woken and waited for before the session begins, and a session that ends before the console connected is
+    // tried again for a bounded time while the console may still be starting. Never set for PS5 手柄控制.
+    bool wakeConsole=false;
+    // PushFPS: the sign-in PIN that was in the dialog's field when Connect was pressed (digits; empty: none).
+    // Sent when the console asks, once, and wiped by the session's owner.
+    std::string loginPin;
     // PushFPS: this PC's microphone in the console's voice chat once the stream is connected. The caller
     // gives the two ends of the shared microphone (engine/MicrophoneCapture.h, with the endpoint it chose),
     // so this library calls nothing of the engine's; without both, there is no microphone. Never for a

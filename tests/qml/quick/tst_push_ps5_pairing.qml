@@ -22,6 +22,13 @@ Item {
         property bool pairingStarts: false
         function ps5Load() {}
         function ps5Scan() { scans += 1 }
+        // The sign-in PIN, as the bridge: Connect is handed what is in the field; a submitted PIN is taken
+        // only by a running connection.
+        property string connectedWith: "never"
+        property var pinsSubmitted: []
+        property bool connectionTakesPin: false
+        function ps5Connect(pin) { connectedWith = pin === undefined ? "no argument" : pin; return true }
+        function ps5SendLoginPin(pin) { pinsSubmitted = pinsSubmitted.concat([pin]); return connectionTakesPin }
         property int signIns: 0
         property string finished: ""
         // As the bridge: Sony's page opened, an address is expected.
@@ -43,6 +50,7 @@ Item {
         property real motionScale: 1
         function close() {}
         function open(key) { dialog=key }
+        signal startPs5()
         // Something behind the dialog (a shown dialog is this item's last child), as the tool tiles are.
         Item { id: behind; anchors.fill: parent; HoverHandler { id: behindHover } }
     }
@@ -55,6 +63,70 @@ Item {
             mouseClick(field)
             for (const ch of value) keyClick(ch)
             verify(input.text === value, input.text)
+        }
+        // The sign-in PIN of a PS5 whose user has one (it is asked for right after such a PS5 wakes).
+        // Typed before connecting, it goes with Connect and leaves the field.
+        function test_a_sign_in_pin_in_its_field_goes_with_connect() {
+            const pin = findChild(panel, "ps5-login-pin")
+            verify(pin !== null)
+            pin.text = " 0090 "
+            backend.connectedWith = "never"
+            panel.actionTriggered(qsTr("连接"))
+            compare(backend.connectedWith, "0090")
+            compare(pin.text, "")
+            // Nothing typed: Connect is handed an empty PIN, as before.
+            panel.actionTriggered(qsTr("连接"))
+            compare(backend.connectedWith, "")
+        }
+        // Submit with no connection to take it leaves the PIN where it is (it was thrown away and the field
+        // emptied); a connection that takes it empties the field.
+        function test_a_submitted_pin_stays_until_a_connection_takes_it() {
+            const pin = findChild(panel, "ps5-login-pin")
+            const submit = findChild(panel, "ps5-login-pin-submit")
+            verify(pin !== null && submit !== null)
+            backend.pinsSubmitted = []
+            backend.connectionTakesPin = false
+            pin.text = "1234"
+            submit.clicked()
+            compare(backend.pinsSubmitted.length, 1)
+            compare(backend.pinsSubmitted[0], "1234")
+            compare(pin.text, "1234")
+            backend.connectionTakesPin = true
+            submit.clicked()
+            compare(backend.pinsSubmitted.length, 2)
+            compare(pin.text, "")
+            backend.connectionTakesPin = false
+        }
+        // The PS5 asks: the field is brought into view with the caret in it, the row says so, and Enter sends.
+        function test_the_pin_field_comes_up_when_the_ps5_asks() {
+            const pin = findChild(panel, "ps5-login-pin")
+            const row = findChild(panel, "ps5-login-pin-row")
+            const submit = findChild(panel, "ps5-login-pin-submit")
+            verify(pin !== null && row !== null && submit !== null)
+            const input = pin.children[0]
+            const view = panel.bodyViewport
+            view.contentY = 0
+            verify(!submit.primary)
+            verify(row.hint.indexOf(qsTr("不是 8 位配对码")) === 0, row.hint)
+            backend.pinsSubmitted = []
+            backend.connectionTakesPin = true
+            backend.ps5 = Object.assign({}, backend.ps5, {pinAsking: true, pinWrong: false})
+            tryVerify(function() { return input.activeFocus }, 3000)
+            tryVerify(function() { return view.contentHeight <= view.height || view.contentY > 0 }, 3000)
+            verify(submit.primary)
+            compare(row.hint, qsTr("PS5 正在等待登录 PIN：输入后按回车"))
+            for (const ch of "4821") keyClick(ch)
+            keyClick(Qt.Key_Return)
+            compare(backend.pinsSubmitted.length, 1)
+            compare(backend.pinsSubmitted[0], "4821")
+            compare(pin.text, "")
+            // The PS5 refused it: the row says that instead, and the field is ready again.
+            backend.ps5 = Object.assign({}, backend.ps5, {pinAsking: true, pinWrong: true})
+            compare(row.hint, qsTr("PS5 没有接受这个登录 PIN，请重新输入"))
+            backend.ps5 = Object.assign({}, backend.ps5, {pinAsking: false, pinWrong: false})
+            verify(!submit.primary)
+            backend.connectionTakesPin = false
+            view.contentY = 0
         }
         // PushFPS voice chat: the PC microphone switch is the form's "mic", off in a view-only stream, and
         // while a stream plays its hint says whether the PS5 hears the microphone.
