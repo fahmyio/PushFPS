@@ -34,6 +34,9 @@ Item {
         // As the bridge: Sony's page opened, an address is expected.
         function ps5OpenAccountChecker() { signIns += 1; const next=Object.assign({},ps5); next.signInWaiting=true; ps5=next }
         function ps5FinishSignIn(pasted) { finished = pasted; const next=Object.assign({},ps5); next.signInAsking=true; ps5=next }
+        // The preferences, as the bridge keeps them (the touchpad row writes one).
+        property var preferences: ({})
+        function setPreference(key, value) { const next = Object.assign({}, preferences); next[key] = value; preferences = next; return true }
         property var setCalls: []
         function ps5Set(key,value) { setCalls = setCalls.concat([[key,value]]); const next=Object.assign({},ps5);next[key]=String(value).trim();ps5=next;return true }
         // As the bridge: reads the form, then a status refresh re-emits the form.
@@ -130,6 +133,21 @@ Item {
         }
         // PushFPS voice chat: the PC microphone switch is the form's "mic", off in a view-only stream, and
         // while a stream plays its hint says whether the PS5 hears the microphone.
+        // Which touchpad touches the PS5 is sent stands in this window (PushTouchpadRow.qml): every touch
+        // until chosen, and a choice is the preference the controller reader follows.
+        function test_the_touchpad_choice_stands_in_the_ps5_window() {
+            backend.preferences = ({})
+            const row = findChild(panel, "ps5-touchpad-row"); verify(row !== null, "the row is in the PS5 window")
+            const seg = findChild(row, "ps5-touchpad"); verify(seg !== null)
+            compare(seg.current, "0", "nothing chosen: every touch, as always")
+            seg.picked("2")
+            compare(backend.preferences.pushPadTouches, 2)
+            tryCompare(seg, "current", "2")
+            compare(row.hint, qsTr("只发送按下触控板。触摸和滑动都不会发给 PS5"))
+            seg.picked("0")
+            compare(backend.preferences.pushPadTouches, 0)
+            backend.preferences = ({})
+        }
         function test_pc_microphone_switch_follows_the_form_and_view_only() {
             const row = findChild(panel, "ps5-mic-row")
             const sw = findChild(panel, "ps5-mic")

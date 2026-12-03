@@ -24,7 +24,7 @@ void ControllerInput::stop(){
     others_.clear();follow_=false;choice_.reset();
     releaseEffects();if(hapticStream_){SDL_DestroyAudioStream(hapticStream_);hapticStream_=nullptr;}
     if(audioInitialized_){SDL_QuitSubSystem(SDL_INIT_AUDIO);audioInitialized_=false;}hapticAttempted_=false;
-    touchQueue_.clear();touchState_={};haveGyro_=haveAccel_=false;calibrating_=false;gyroBias_={};enumerateAt_=0;
+    touchQueue_.clear();touchState_={};padTouches_.reset();haveGyro_=haveAccel_=false;calibrating_=false;gyroBias_={};enumerateAt_=0;
     if(gamepad_){SDL_CloseGamepad(gamepad_);gamepad_=nullptr;}
     if(initialized_){SDL_QuitSubSystem(SDL_INIT_GAMEPAD);initialized_=false;}
 }
@@ -41,7 +41,7 @@ bool ControllerInput::opened(uint32_t id)const{
 void ControllerInput::activate(SDL_Gamepad* pad){
     gamepad_=pad;lightsDirty_=haveLed_||havePlayer_;
     triggerFilter_.reset();
-    touchQueue_.clear();touchState_={};sensorStamp_=0;haveGyro_=haveAccel_=false;gyroBias_={};calibrating_=false;touchIds_={-1,-1};gyro_=SDL_GamepadHasSensor(gamepad_,SDL_SENSOR_GYRO)&&SDL_SetGamepadSensorEnabled(gamepad_,SDL_SENSOR_GYRO,true);
+    touchQueue_.clear();touchState_={};padTouches_.reset();sensorStamp_=0;haveGyro_=haveAccel_=false;gyroBias_={};calibrating_=false;touchIds_={-1,-1};gyro_=SDL_GamepadHasSensor(gamepad_,SDL_SENSOR_GYRO)&&SDL_SetGamepadSensorEnabled(gamepad_,SDL_SENSOR_GYRO,true);
     accel_=SDL_GamepadHasSensor(gamepad_,SDL_SENSOR_ACCEL)&&SDL_SetGamepadSensorEnabled(gamepad_,SDL_SENSOR_ACCEL,true);
     std::string line=std::string("device opened gyro=")+(gyro_?"1":"0")+" accel="+(accel_?"1":"0")+" touchpads="+std::to_string(SDL_GetNumGamepadTouchpads(gamepad_));
     if(follow_){const char* name=SDL_GetGamepadName(gamepad_);line+=std::string(" active (follow last pressed, ")+std::to_string(others_.size()+1)+" open) name="+(name?name:"?");}
@@ -130,7 +130,7 @@ ControllerState ControllerInput::poll(bool focused){
             }
         }
     }
-    if(!focused||!gamepad_){touchQueue_.clear();touchState_={};touchIds_={-1,-1};haveGyro_=haveAccel_=false;triggerFilter_.reset();releaseEffects();return state;}
+    if(!focused||!gamepad_){touchQueue_.clear();touchState_={};touchIds_={-1,-1};haveGyro_=haveAccel_=false;triggerFilter_.reset();padTouches_.reset();releaseEffects();return state;}
     state.inputActive=true;
     struct Button{SDL_GamepadButton input;ControllerState::Button output;};
     constexpr Button buttons[]={
@@ -160,6 +160,16 @@ ControllerState ControllerInput::poll(bool focused){
             }else touchState_[finger]={};
         }
         state.touches=touchState_;
+    }
+    // PushFPS: which of these touches the PS5 is sent (PushTouchpad.h). With every touch chosen, the default,
+    // they go through as they are. The touchpad's click is a button and is not looked at here.
+    {
+        const auto chosen=touchpad::mode();
+        if(chosen!=padTouchMode_){
+            padTouchMode_=chosen;
+            veyra::log::info("remoteplay-input",chosen==touchpad::Mode::All?"touchpad: every touch is sent":chosen==touchpad::Mode::Swipes?"touchpad: swipes are sent, a resting finger and a tap are not":"touchpad: no touch is sent, clicks only");
+        }
+        state.touches=padTouches_.apply(state.touches,chosen);
     }
     if(gyro_&&accel_&&haveGyro_&&haveAccel_){state.motionValid=true;state.motionTimestampUs=sensorStamp_;state.accel=sensorAccel_;for(int i=0;i<3;++i)state.gyro[i]=sensorGyro_[i]-gyroBias_[i];}
     return state;

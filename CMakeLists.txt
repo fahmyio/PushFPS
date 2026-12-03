@@ -1244,6 +1244,10 @@ target_include_directories(veyra_push_retry_wait_tests PRIVATE ${CMAKE_CURRENT_S
 add_executable(veyra_push_wake_tests tests/unit/PushWakeTests.cpp)
 target_compile_features(veyra_push_wake_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_push_wake_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# PushFPS: which touchpad touches are sent to the PS5 (remoteplay/PushTouchpad.h, pure; also builds with g++).
+add_executable(veyra_push_touchpad_tests tests/unit/PushTouchpadTests.cpp)
+target_compile_features(veyra_push_touchpad_tests PRIVATE cxx_std_20)
+target_include_directories(veyra_push_touchpad_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 add_executable(veyra_push_free_sync_tests tests/unit/PushFreeSyncTests.cpp)
 target_compile_features(veyra_push_free_sync_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_push_free_sync_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

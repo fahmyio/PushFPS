@@ -2,6 +2,7 @@
 #include "Types.h"
 #include "TriggerFilter.h"
 #include "PushPadChoice.h"
+#include "PushTouchpad.h"
 #include <deque>
 #include <string>
 #include <vector>
@@ -48,6 +49,8 @@ private:
     unsigned calibrationSamples_=0;bool calibrating_=false,haveGyro_=false,haveAccel_=false;
     HostTime calibrationStart_=0;uint64_t sensorStamp_=0;
     TriggerFilter triggerFilter_;
+    // PushFPS: which touchpad touches the PS5 is sent (PushTouchpad.h); what was chosen at the last poll.
+    touchpad::Filter padTouches_;touchpad::Mode padTouchMode_=touchpad::Mode::All;
 
 
 };

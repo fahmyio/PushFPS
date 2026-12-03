@@ -431,6 +431,7 @@ when Microsoft changes its service. Only for your own account and console.
 |---|---|
 | **The PS5 will not pair** | *Account ID* comes from *Get Account ID* (Sony's sign-in), not your PSN name. The 8 digits: a new number once 5 minutes have passed. No address? Press *Search*, or type the PS5's IP address. PS5 and PC on the same network: no guest Wi-Fi, no VPN. If Windows asks whether PushFPS may use the network, allow it |
 | **The controller does nothing** | Connect it to the **PC**, not to the console. Keep PushFPS in front: click its window once (it only passes the controller on while it is the active window). PS5: *View only* off. Xbox: *Controller* on. More than one controller or wheel connected? Unplug the others and connect again |
+| **A PS5 game opens its map or a menu when a finger only rests on the touchpad** | In the PS5 window, set *Touchpad* to *Clicks only*. Clicking the touchpad still works. If the game uses swipes, choose *Swipes and clicks*: a resting finger and a tap are then left out |
 | **The Xbox is not in the list** | Sign in on the console with the same Microsoft account. Remote features on, power option *Sleep*, then press *Refresh* |
 | **It stutters, drops out or closes** | Use a network cable for the console, and for the PC if you can. PS5: lower *Requested bitrate*, or set *Decoding* to CPU software. Xbox: turn on *Software video decoding*. Still stuck? *Settings → About → Report a problem* copies what we need to help, or ask on the [Discord](https://discord.gg/N88znNpSgC) |
 

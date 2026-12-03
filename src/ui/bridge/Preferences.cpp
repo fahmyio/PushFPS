@@ -5,6 +5,7 @@
 #include "veyra/engine/PushAmbient.h"
 #include "veyra/engine/PushCompareLine.h"
 #include "veyra/engine/PushPresentScaling.h"
+#include "veyra/remoteplay/PushTouchpad.h"
 #include "veyra/Brand.h"
 
 #include <QJsonDocument>
@@ -330,6 +331,9 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         {"pushControlPort", {1024, 65535}},
         // PushFPS vertical copy: 0 the whole picture with bars, 1 the picture fills it (sides cut).
         {"pushRecordVerticalFit", {0, 1}},
+        // PushFPS: which touchpad touches the PS5 is sent (remoteplay/PushTouchpad.h): 0 every touch, as
+        // always; 1 swipes, not a resting finger or a tap; 2 none, clicks only.
+        {"pushPadTouches", {0, 2}},
         {"canvasBackground", {0, 0xFFFFFF}}};
     static const QStringList flags{"canvasStretch", "recordHevc", "recordAdvanced", "recordAudio", "recordMic", "recordMicTrack", "replayEnabled", "subtitleEnabled", "subtitleBackground", "subtitleFit",
                                    "subtitleSecondLanguage", "audioForceStereo", "captureAudioMonitor", "holdCompare",
@@ -749,6 +753,8 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
         engine::setPushSharpScaling(impl_->prefBool("pushSharpScaling", true));   // on unless switched off; read at every frame
     else if (key == QLatin1String("pushCompareSwap"))
         engine::setPushCompareSwapped(impl_->prefBool("pushCompareSwap", false));   // off unless switched on; read at every frame
+    else if (key == QLatin1String("pushPadTouches"))   // every touch unless chosen; read by the controller reader at every poll
+        remoteplay::touchpad::setMode(remoteplay::touchpad::modeOf(impl_->prefInt("pushPadTouches", 0)));
     else if (key == QLatin1String("pushHudStill")) {
         // The still rule (pipeline/PushHudStill.h): off unless switched on (since 4.0.1), and off for a run
         // started with --safe-mode. Read when the graph is described; while frame generation plays, the engine is asked

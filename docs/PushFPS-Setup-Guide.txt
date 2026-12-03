@@ -345,6 +345,10 @@ Not working?
   - PS5: View only off. Xbox: Controller on.
   - More than one controller or wheel connected? Unplug the others and connect again.
 
+  A PS5 game opens its map or a menu when a finger only rests on the touchpad
+  - In the PS5 window, set Touchpad to Clicks only. Clicking the touchpad still works.
+  - If the game uses swipes, choose Swipes and clicks: a resting finger and a tap are then left out.
+
   The Xbox is not in the list
   - Sign in on the console with the same Microsoft account.
   - Remote features on, power option Sleep, then press Refresh.

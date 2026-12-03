@@ -589,6 +589,8 @@ DialogLayer {
                 onToggled: checked => veyra.ps5ControlSet("background", checked)
             }
         }
+        // PushFPS: which touchpad touches the PS5 is sent, the same choice as in the PS5 window.
+        PushTouchpadRow { prefix: "capture-ps5"; visible: captureDialog.pcOn }
         VRow {
             visible: captureDialog.pcOn
             label: qsTr("手柄")

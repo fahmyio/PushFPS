@@ -14365,6 +14365,24 @@
    "ru": "Ключи захватываются только в игровом режиме; Ctrl, Alt и Shift поддерживаются комбинации"
   },
   {
+   "zh": "仅按下",
+   "src": "qml/PushTouchpadRow.qml",
+   "zh-TW": "僅按下",
+   "en": "Clicks only",
+   "ja": "クリックのみ",
+   "ko": "클릭만",
+   "nl": "Alleen klikken",
+   "de": "Nur Klicks",
+   "es": "Solo clics",
+   "fr": "Clics uniquement",
+   "it": "Solo clic",
+   "pt-BR": "Só clicar",
+   "tr": "Yalnızca tıklama",
+   "ar": "الضغط فقط",
+   "pl": "Tylko kliknięcia",
+   "ru": "Только нажатия"
+  },
+  {
    "zh": "仅接受驱动尺寸范围与步进支持的值；连接时核对实际格式",
    "src": "qml/CaptureSourceDialog.qml",
    "zh-TW": "僅接受驅動尺寸範圍與步進支援的值；連線時核對實際格式",
@@ -17279,6 +17297,24 @@
    "ar": "جميع البشرة: تعمل بدون كشف الوجوه؛ كل منطقة ملونة الجلد في الصورة سلسة",
    "pl": "Wszystkie skóry: działa bez wykrywania twarzy; każdy kolor skóry na zdjęciu jest wygładzony",
    "ru": "Вся кожа: работает без обнаружения лица; каждая область сглажена"
+  },
+  {
+   "zh": "全部触摸",
+   "src": "qml/PushTouchpadRow.qml",
+   "zh-TW": "全部觸碰",
+   "en": "All touches",
+   "ja": "すべてのタッチ",
+   "ko": "모든 터치",
+   "nl": "Alle aanrakingen",
+   "de": "Alle Berührungen",
+   "es": "Todos los toques",
+   "fr": "Tous les contacts",
+   "it": "Tutti i tocchi",
+   "pt-BR": "Todos os toques",
+   "tr": "Tüm dokunuşlar",
+   "ar": "كل اللمسات",
+   "pl": "Wszystkie dotknięcia",
+   "ru": "Все касания"
   },
   {
    "zh": "全部还原",
@@ -22106,6 +22142,24 @@
    "ru": "Could not send to Discord (%1)"
   },
   {
+   "zh": "发送滑动和按下。手指放在触控板上不动，或者轻点一下，都不会发给 PS5",
+   "src": "qml/PushTouchpadRow.qml",
+   "zh-TW": "傳送滑動和按下。手指放在觸控板上不動，或是輕點一下，都不會傳給 PS5",
+   "en": "Swipes and clicks are sent. A finger that rests on the touchpad, or a tap, is not sent to the PS5",
+   "ja": "スワイプとクリックを送ります。タッチパッドに指を置いたままの状態や軽いタップは PS5 に送りません",
+   "ko": "스와이프와 클릭을 보냅니다. 터치패드에 손가락을 올려놓고 있거나 가볍게 탭하는 것은 PS5로 보내지 않습니다",
+   "nl": "Vegen en klikken worden verstuurd. Een vinger die op het touchpad rust, of een tik, gaat niet naar de PS5",
+   "de": "Wischbewegungen und Klicks werden gesendet. Ein Finger, der auf dem Touchpad ruht, oder ein Antippen wird nicht an die PS5 gesendet",
+   "es": "Se envían los deslizamientos y los clics. Un dedo apoyado en el panel táctil o un toque breve no se envían a la PS5",
+   "fr": "Les balayages et les clics sont envoyés. Un doigt posé sur le pavé tactile, ou une simple tape, n'est pas envoyé à la PS5",
+   "it": "Vengono inviati gli scorrimenti e i clic. Un dito appoggiato sul touchpad, o un tocco rapido, non viene inviato alla PS5",
+   "pt-BR": "Os movimentos de deslizar e os cliques são enviados. Um dedo parado no touchpad, ou um toque rápido, não é enviado ao PS5",
+   "tr": "Kaydırmalar ve tıklamalar gönderilir. Dokunmatik yüzeyde duran bir parmak veya kısa bir dokunuş PS5'e gönderilmez",
+   "ar": "يُرسل السحب والضغط. الإصبع المستقر على لوحة اللمس أو اللمسة الخفيفة لا تُرسل إلى PS5",
+   "pl": "Wysyłane są przesunięcia i kliknięcia. Palec spoczywający na panelu dotykowym ani krótkie stuknięcie nie są wysyłane do PS5",
+   "ru": "Передаются свайпы и нажатия. Палец, лежащий на сенсорной панели, и короткое касание на PS5 не передаются"
+  },
+  {
    "zh": "发送画面的应用已关闭",
    "src": "src/source/FrameInputSource.cpp",
    "zh-TW": "傳送畫面的應用已關閉",
@@ -22464,6 +22518,24 @@
    "ar": "تغيرات الضغط نحو البيض المفجّر؛ والاحتفاظ بإبراز الظلام",
    "pl": "Kompresja zmian w kierunku dmuchanych białych; zachować wyróżnienie ciemnienie",
    "ru": "Сжимайте изменения в сторону выдуваемых белых; сохраняйте яркое затемнение"
+  },
+  {
+   "zh": "只发送按下触控板。触摸和滑动都不会发给 PS5",
+   "src": "qml/PushTouchpadRow.qml",
+   "zh-TW": "只傳送按下觸控板。觸碰和滑動都不會傳給 PS5",
+   "en": "Only a click of the touchpad is sent. Touches and swipes are not sent to the PS5",
+   "ja": "タッチパッドのクリックだけを送ります。タッチとスワイプは PS5 に送りません",
+   "ko": "터치패드 클릭만 보냅니다. 터치와 스와이프는 PS5로 보내지 않습니다",
+   "nl": "Alleen een klik op het touchpad wordt verstuurd. Aanrakingen en veegbewegingen gaan niet naar de PS5",
+   "de": "Nur ein Klick auf das Touchpad wird gesendet. Berührungen und Wischbewegungen werden nicht an die PS5 gesendet",
+   "es": "Solo se envía el clic del panel táctil. Los toques y los deslizamientos no se envían a la PS5",
+   "fr": "Seul le clic du pavé tactile est envoyé. Les contacts et les balayages ne sont pas envoyés à la PS5",
+   "it": "Viene inviato solo il clic del touchpad. Tocchi e scorrimenti non vengono inviati alla PS5",
+   "pt-BR": "Só o clique do touchpad é enviado. Toques e movimentos de deslizar não são enviados ao PS5",
+   "tr": "Yalnızca dokunmatik yüzeye tıklama gönderilir. Dokunuşlar ve kaydırmalar PS5'e gönderilmez",
+   "ar": "يُرسل الضغط على لوحة اللمس فقط. اللمسات والسحب لا تُرسل إلى PS5",
+   "pl": "Wysyłane jest tylko kliknięcie panelu dotykowego. Dotknięcia i przesunięcia nie są wysyłane do PS5",
+   "ru": "Передаётся только нажатие на сенсорную панель. Касания и свайпы на PS5 не передаются"
   },
   {
    "zh": "只在 2X 倍率下起作用",
@@ -39565,6 +39637,24 @@
    "ar": "يد التحكم بلا جيروسكوب",
    "pl": "Kontroler nie ma żyroskopu",
    "ru": "У контроллера нет гироскопа"
+  },
+  {
+   "zh": "手柄触控板上的每次触摸都会发给 PS5。如果手指只是放在触控板上，游戏就打开地图或菜单，请选「滑动和按下」或「仅按下」",
+   "src": "qml/PushTouchpadRow.qml",
+   "zh-TW": "手把觸控板上的每次觸碰都會傳給 PS5。如果手指只是放在觸控板上，遊戲就開啟地圖或選單，請選「滑動和按下」或「僅按下」",
+   "en": "Every touch on the controller's touchpad is sent to the PS5. If a game opens its map or a menu when a finger only rests on the touchpad, choose Swipes and clicks or Clicks only",
+   "ja": "コントローラーのタッチパッドへのタッチをすべて PS5 に送ります。指を置いただけでゲームのマップやメニューが開く場合は、「スワイプとクリック」または「クリックのみ」を選んでください",
+   "ko": "컨트롤러 터치패드의 모든 터치를 PS5로 보냅니다. 손가락을 터치패드에 올려놓기만 해도 게임에서 지도나 메뉴가 열리면 '스와이프와 클릭' 또는 '클릭만'을 선택하세요",
+   "nl": "Elke aanraking van het touchpad van de controller wordt naar de PS5 gestuurd. Opent een game de kaart of een menu als een vinger alleen op het touchpad rust, kies dan Vegen en klikken of Alleen klikken",
+   "de": "Jede Berührung des Touchpads am Controller wird an die PS5 gesendet. Öffnet ein Spiel die Karte oder ein Menü, sobald ein Finger nur auf dem Touchpad liegt, wählen Sie „Wischen und Klicks“ oder „Nur Klicks“",
+   "es": "Cada toque en el panel táctil del mando se envía a la PS5. Si un juego abre el mapa o un menú con solo apoyar un dedo en el panel táctil, elija Deslizamientos y clics o Solo clics",
+   "fr": "Chaque contact sur le pavé tactile de la manette est envoyé à la PS5. Si un jeu ouvre sa carte ou un menu dès qu'un doigt repose sur le pavé tactile, choisissez Balayages et clics ou Clics uniquement",
+   "it": "Ogni tocco sul touchpad del controller viene inviato alla PS5. Se un gioco apre la mappa o un menu appena un dito si appoggia sul touchpad, scegli Scorrimenti e clic oppure Solo clic",
+   "pt-BR": "Cada toque no touchpad do controle é enviado ao PS5. Se um jogo abrir o mapa ou um menu só de encostar o dedo no touchpad, escolha Deslizar e clicar ou Só clicar",
+   "tr": "Kumandanın dokunmatik yüzeyine yapılan her dokunuş PS5'e gönderilir. Parmağınız dokunmatik yüzeyde yalnızca dururken oyun haritayı veya bir menüyü açıyorsa Kaydırma ve tıklama ya da Yalnızca tıklama seçeneğini seçin",
+   "ar": "تُرسل كل لمسة على لوحة اللمس في يد التحكم إلى PS5. إذا كانت اللعبة تفتح الخريطة أو قائمة بمجرد وضع إصبع على لوحة اللمس، فاختر «السحب والضغط» أو «الضغط فقط»",
+   "pl": "Każde dotknięcie panelu dotykowego kontrolera jest wysyłane do PS5. Jeśli gra otwiera mapę lub menu, gdy palec tylko spoczywa na panelu dotykowym, wybierz Przesunięcia i kliknięcia albo Tylko kliknięcia",
+   "ru": "Каждое касание сенсорной панели контроллера передаётся на PS5. Если игра открывает карту или меню, когда палец просто лежит на сенсорной панели, выберите «Свайпы и нажатия» или «Только нажатия»"
   },
   {
    "zh": "打开",
@@ -56811,6 +56901,24 @@
    "ar": "لم يتمكن من قراءة فيديو المصدر؛ توقف التجهيز",
    "pl": "Nie można odczytać obrazu źródłowego; przetwarzanie zatrzymane",
    "ru": "Не смог прочитать исходное видео; обработка прекратилась"
+  },
+  {
+   "zh": "滑动和按下",
+   "src": "qml/PushTouchpadRow.qml",
+   "zh-TW": "滑動和按下",
+   "en": "Swipes and clicks",
+   "ja": "スワイプとクリック",
+   "ko": "스와이프와 클릭",
+   "nl": "Vegen en klikken",
+   "de": "Wischen und Klicks",
+   "es": "Deslizamientos y clics",
+   "fr": "Balayages et clics",
+   "it": "Scorrimenti e clic",
+   "pt-BR": "Deslizar e clicar",
+   "tr": "Kaydırma ve tıklama",
+   "ar": "السحب والضغط",
+   "pl": "Przesunięcia i kliknięcia",
+   "ru": "Свайпы и нажатия"
   },
   {
    "zh": "滑动揭示",

@@ -220,6 +220,8 @@ DialogLayer {
                   : qsTr("PS5 的 HDMI 接了采集卡时，可以只用远程游玩传手柄、画面用采集卡原画（可 4K/HDR），也方便再串流给掌机")
             VButton { objectName: "ps5-open-capture"; text: qsTr("采集卡设置"); ghost: true; onClicked: dialogHost.open("capture") }
         }
+        // PushFPS: which touchpad touches the PS5 is sent (PushTouchpadRow.qml). It acts at once.
+        PushTouchpadRow { prefix: "ps5" }
         VRow {
             label: qsTr("陀螺仪")
             hint: veyra.ps5.controller ? (veyra.ps5.gyro ? qsTr("手柄支持陀螺仪") : qsTr("手柄没有陀螺仪")) : qsTr("连接串流及电脑手柄后可校准")

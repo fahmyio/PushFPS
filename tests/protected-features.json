@@ -2525,6 +2525,51 @@
     }
    ],
    "needs_hardware": "a PS5 in rest mode whose user has a sign-in PIN, on the same network as the PC"
+  },
+  {
+   "id": "F93",
+   "what": "Which touchpad touches the PS5 is sent is a choice (every touch, as always, unless chosen; swipes; or none, clicks only): a finger that rests on the touchpad is then not sent at all, a swipe is shown to the console from where the finger landed, the touchpad's click is a button and goes out in every one, and with nothing chosen the touches go through exactly as before",
+   "guards": [
+    {
+     "file": "tests/unit/PushTouchpadTests.cpp",
+     "ci": "veyra_push_touchpad_tests",
+     "contains": "The report: a thumb that rests on the touchpad"
+    },
+    {
+     "file": "tests/unit/PushTouchpadTests.cpp",
+     "ci": "veyra_push_touchpad_tests",
+     "contains": "All: whatever comes in goes out, bit for bit"
+    },
+    {
+     "file": "tests/unit/PushTouchpadTests.cpp",
+     "ci": "veyra_push_touchpad_tests",
+     "contains": "A flick that ends the moment it has become a swipe"
+    },
+    {
+     "file": "tests/unit/PushTouchpadTests.cpp",
+     "ci": "veyra_push_touchpad_tests",
+     "contains": "a finger that never got kSwipeUnits from where it landed is never sent"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_touchpad.qml",
+     "ci": "tst_push_touchpad",
+     "contains": "test_every_touch_until_something_is_chosen"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_ps5_pairing.qml",
+     "ci": "tst_push_ps5_pairing",
+     "contains": "test_the_touchpad_choice_stands_in_the_ps5_window"
+    },
+    {
+     "file": "src/remoteplay/ControllerInput.cpp",
+     "contains": "state.touches=padTouches_.apply(state.touches,chosen);"
+    },
+    {
+     "file": "src/ui/bridge/Preferences.cpp",
+     "contains": "remoteplay::touchpad::setMode(remoteplay::touchpad::modeOf(impl_->prefInt(\"pushPadTouches\", 0)))"
+    }
+   ],
+   "needs_hardware": "a DualSense on the PC and a PS5 game over Remote Play that takes a touch for a click of the touchpad"
   }
  ]
 }
