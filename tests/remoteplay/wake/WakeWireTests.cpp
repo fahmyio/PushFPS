@@ -362,13 +362,16 @@ struct Connection {
 // what the user types when asked. Ends when the console has signed the user in, when the session ended for
 // good, or after `patienceMs`.
 Connection connectAsTheSessionSource(Console& console, const std::string& typedBefore, const std::string& typedWhenAsked = {},
-                                     const std::string& typedWhenWrong = {}, int patienceMs = 12000) {
+                                     const std::string& typedWhenWrong = {}, int patienceMs = 20000) {
     Connection out;
     const auto request = pairing();
     wake::PinDesk desk;
     if (!typedBefore.empty()) desk.typed(typedBefore);
     wake::Startup::Limits limits;
-    limits.windowMs = 6000; limits.waitMs = 150; limits.maxTries = 8;
+    // Room for a try that ends late: on Windows, Chiaki notices a connection the console took and dropped
+    // only when its own five second wait for the answer ends (its stop pipe waits there for data to read,
+    // not for the connection closing), where Linux says so at once.
+    limits.windowMs = 12000; limits.waitMs = 150; limits.maxTries = 8;
     wake::Startup startup(limits);
     const auto deadline = nowMs() + patienceMs;
     bool answeredAsk = false, answeredWrong = false;
@@ -520,7 +523,15 @@ void aSleepingConsoleWithAPinTypedBeforeConnecting() {
     const auto c = connectAsTheSessionSource(console, "4821");
     CHECK(c.firstWake == wake::Plan::Outcome::Woken);
     CHECK(c.signedIn);
+#ifdef _WIN32
+    // Windows keeps knocking on a closed port for about two seconds before it reports it, so the first try
+    // is still at the door when the port opens half a second later, and gets in. That a start which ends is
+    // tried again is the next scenario's: there the console takes the connection and drops it, and that
+    // ends a try on every system.
+    CHECK(c.tries >= 1);
+#else
     CHECK(c.tries >= 2);                            // the first try met a closed port and was not the last
+#endif
     CHECK(!c.asked && !c.wrong);                    // the user was asked nothing
     CHECK(console.pinRequestsSent >= 1 && console.ctrlAuthFailures == 0);
     const auto pins = console.pinsReceived();
