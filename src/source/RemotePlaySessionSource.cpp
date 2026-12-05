@@ -28,6 +28,8 @@ struct ConsoleMicrophone final : engine::MicrophoneSink {
     size_t fill=0;
 };
 }
+RemotePlaySessionSource::RemotePlaySessionSource():frameEvent_(CreateEventW(nullptr,FALSE,FALSE,nullptr)){}
+RemotePlaySessionSource::~RemotePlaySessionSource(){close();if(frameEvent_)CloseHandle(static_cast<HANDLE>(frameEvent_));}
 bool RemotePlaySessionSource::connect(RemotePlayConnectDesc desc) {
     close();
     microphoneMuted_.store(false); microphoneLive_.store(false);   // a new session starts unmuted (PushFPS voice chat)
@@ -41,6 +43,8 @@ bool RemotePlaySessionSource::connect(RemotePlayConnectDesc desc) {
 void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc desc) {
     alive_.store(true);
     RemotePlaySource source;
+    // PushFPS (remoteplay/PushSessionPace.h): a picture that arrives ends the owner's wait.
+    source.onVideoArrival([bell=bell_]{bell->ring();});
     remoteplay::StreamRecovery recovery;
     bool repeatedTestDisconnect=false;
     const auto milliseconds=[] {return remoteplay::monotonic100ns()/10000;};
@@ -137,21 +141,22 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
             // no mailbox: the backend counts and drops the console's keepalive
             // video, and that count is the progress StreamRecovery watches.
             log::info("remoteplay-control",std::format("controller-only session attempt={} keepalive={}x{}@{} {} kbps (dropped on receipt; the console still sends it)",recovery.reconnects(),desc.request.video.width,desc.request.video.height,desc.request.video.fps,desc.request.video.bitrateKbps));
-            // Sleep(1) without a raised timer resolution can take 15.6 ms; the
-            // controller is sent every 4 ms, so wait on a high-resolution timer.
-            const auto timer=std::unique_ptr<void,decltype(&CloseHandle)>(CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS),&CloseHandle);
-            auto nextController=std::chrono::steady_clock::now();
-            auto nextLog=nextController,rateStart=nextController;
+            // PushFPS (remoteplay/PushSessionPace.h): a state that is handed in is sent at this loop's next pass,
+            // and the pass begins when it is handed in: the wait below ends on the bell the interface rings. The
+            // loop used to send one state every 4 ms off a timer of its own, whenever the state had come.
+            remoteplay::pace::Pace padPace;
+            auto nextLog=std::chrono::steady_clock::now(),rateStart=nextLog;
             uint64_t previousReceived=receivedBase,lastVideo=0;
             bool connectedLogged=false;
             while(!stop.stop_requested()) {
                 auto now=std::chrono::steady_clock::now();
-                if(now>=nextController) {
-                    remoteplay::ControllerState controller;
-                    {std::lock_guard lock(mutex_);controller=takeControllerLocked(remoteplay::monotonic100ns());}
-                    const auto r=source.submitController(controller);
-                    if(!r.ok)log::warn("remoteplay",std::format("{} code={}",r.operation,r.code));
-                    nextController=now+std::chrono::milliseconds(4);
+                {
+                    const auto padNow=remoteplay::monotonic100ns();
+                    remoteplay::ControllerState controller;bool send=false;
+                    {std::lock_guard lock(mutex_);
+                        if(padPace.due(padNow,controllers_.pending())){controller=takeControllerLocked(padNow);padPace.taken(padNow);send=true;}}
+                    if(send){const auto r=source.submitController(controller);
+                        if(!r.ok)log::warn("remoteplay",std::format("{} code={}",r.operation,r.code));}
                 }
                 const auto native=source.nativeSnapshot();
                 const auto snapshot=source.sessionSnapshot();
@@ -179,10 +184,9 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
                         recovery_.message=failureText(true,native,snapshot);break;
                     }
                 }
-                now=std::chrono::steady_clock::now();
-                const auto wait=std::clamp<int64_t>(std::chrono::duration_cast<std::chrono::microseconds>(nextController-now).count(),100,4000);
-                if(timer){LARGE_INTEGER due;due.QuadPart=-wait*10;if(SetWaitableTimer(timer.get(),&due,0,nullptr,nullptr,FALSE))WaitForSingleObject(timer.get(),20);else Sleep(1);}
-                else Sleep(1);
+                // Until a state is handed in, or the queue's own check is due. A timeout here can be as coarse as
+                // Windows' timer (15.6 ms when nothing has raised it); a state never waits for one, it rings.
+                bell_->wait(std::chrono::microseconds(remoteplay::pace::kIdle100ns/10));
             }
         } else if(ok) {
             monitor=std::jthread([this,inbox=source.telemetryInbox()](std::stop_token cancel){
@@ -226,7 +230,9 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
                 });
             } else log::error("remoteplay-audio","output initialization failed; video remains available");
             auto lastFrame=std::chrono::steady_clock::now();
-            auto nextController=lastFrame;
+            // PushFPS (remoteplay/PushSessionPace.h): a state that waits goes out at the next pass, not at the
+            // next 4 ms mark.
+            remoteplay::pace::Pace padPace;
             auto rateStart=lastFrame;uint64_t previousReceived=receivedBase,previousDecoded=0;
             {std::lock_guard lock(mutex_);previousDecoded=rates_.decoded;}
             auto nextNativeLog=lastFrame;
@@ -236,12 +242,13 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
             if(!recovery.reconnects()&&GetEnvironmentVariableW(L"VEYRA_TEST_REMOTEPLAY_DISCONNECT_AFTER_FRAMES",disconnectAfter,24))testDisconnectFrames=std::clamp<uint64_t>(_wtoi64(disconnectAfter),60,3600);
             while(!stop.stop_requested()) {
                 const auto now=std::chrono::steady_clock::now();
-                if(!desc.request.viewOnly&&now>=nextController) {
-                    remoteplay::ControllerState controller;
-                    {std::lock_guard lock(mutex_);controller=takeControllerLocked(remoteplay::monotonic100ns());}
-                    const auto r=source.submitController(controller);
-                    if(!r.ok)log::warn("remoteplay",std::format("{} code={}",r.operation,r.code));
-                    nextController=now+std::chrono::milliseconds(4);
+                if(!desc.request.viewOnly) {
+                    const auto padNow=remoteplay::monotonic100ns();
+                    remoteplay::ControllerState controller;bool send=false;
+                    {std::lock_guard lock(mutex_);
+                        if(padPace.due(padNow,controllers_.pending())){controller=takeControllerLocked(padNow);padPace.taken(padNow);send=true;}}
+                    if(send){const auto r=source.submitController(controller);
+                        if(!r.ok)log::warn("remoteplay",std::format("{} code={}",r.operation,r.code));}
                 }
                 pipeline::FramePacket packet; const AVFrame* frame=nullptr;
                 const auto result=source.read(packet,&frame);
@@ -322,7 +329,9 @@ void RemotePlaySessionSource::run(std::stop_token stop, RemotePlayConnectDesc de
                         std::lock_guard lock(mutex_);failed_=true;recovery_.active=false;
                         recovery_.message=failureText(false,native,snapshot);break;
                     }
-                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    // PushFPS (remoteplay/PushSessionPace.h): until a picture arrives or a controller state is
+                    // handed in, a millisecond at most. It was a sleep of a millisecond whatever arrived.
+                    bell_->wait(std::chrono::milliseconds(1));
                 }
             }
         }
@@ -392,6 +401,8 @@ void RemotePlaySessionSource::publishDecoded(const AVFrame* frame,pipeline::Fram
     if(latest_){++skipped_;item.packet.flags|=latest_->packet.flags;
         item.packet.flags|=static_cast<pipeline::FrameFlags>(pipeline::FrameFlagBits::Drop);}
     latest_=std::move(item);
+    // PushFPS: for an engine that waits on frameEvent() (engine/PushStreamPhase.h), the wait ends here.
+    if(frameEvent_)SetEvent(static_cast<HANDLE>(frameEvent_));
 }
 void RemotePlaySessionSource::videoPresented(double pts,int64_t host,bool sourceFrame){
     if(!sourceFrame)return;
@@ -415,6 +426,7 @@ void RemotePlaySessionSource::close() noexcept {
 void RemotePlaySessionSource::controller(remoteplay::ControllerState state){
     bool fits=true;
     {std::lock_guard lock(mutex_);fits=controllers_.push(std::move(state),remoteplay::monotonic100ns());}
+    bell_->ring();   // PushFPS (remoteplay/PushSessionPace.h): the owner sends it at once
     if(!fits)log::warn("remoteplay-input","Controller queue overflow; releasing before latest state");
 }
 remoteplay::ControllerState RemotePlaySessionSource::takeControllerLocked(remoteplay::HostTime now){return controllers_.take(now);}

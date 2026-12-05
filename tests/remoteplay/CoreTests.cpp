@@ -7,6 +7,7 @@
 #include "veyra/remoteplay/PacketPump.h"
 #include "veyra/remoteplay/InputGate.h"
 #include "veyra/remoteplay/SessionInbox.h"
+#include "veyra/remoteplay/PushSessionPace.h"
 #include "veyra/remoteplay/StreamRecovery.h"
 #include "veyra/engine/PresentationScheduler.h"
 #include "veyra/engine/FgRecoveryBudget.h"
@@ -207,6 +208,34 @@ TEST(inbox_connected_is_not_streaming){SessionInbox q;auto t=q.begin(monotonic10
 TEST(inbox_reject_stale_callbacks){SessionInbox q;auto a=q.begin(monotonic100ns());q.invalidate();q.finishStop();auto b=q.begin(monotonic100ns());a.connected();CHECK(q.snapshot().state==SessionState::Connecting);CHECK(!a.video(config(a.generation(),monotonic100ns())));b.connected();CHECK(q.snapshot().state==SessionState::WaitingFirstFrame);CHECK(q.snapshot().staleCallbacks>=2);}
 TEST(inbox_weak_token_after_destruction){std::optional<SessionInbox::Token> t;{SessionInbox q;t=q.begin(monotonic100ns());}CHECK(!t->video(config(t->generation(),monotonic100ns())));t->connected();t->failed(99);}
 TEST(inbox_failure_closes_media){SessionInbox q;auto t=q.begin(monotonic100ns());CHECK(t.video(config(t.generation(),monotonic100ns())));t.failed(32);CHECK(q.snapshot().state==SessionState::Failed);CHECK(!q.isCurrent(t.generation()));CHECK(!q.tryVideo(monotonic100ns()));CHECK(q.snapshot().errorCode==32);}
+// PushFPS (PushSessionPace.h): the session's owner hears of every picture that waits for it, and of nothing else.
+TEST(inbox_arrival_hook_only_for_pictures_that_wait){
+    SessionInbox q;int rings=0;q.onVideoArrival([&]{++rings;});
+    auto t=q.begin(monotonic100ns());const auto g=t.generation();
+    CHECK(t.video(config(g,monotonic100ns())));CHECK(rings==0);              // a config is stored, nothing to decode yet
+    CHECK(!t.video(frame(0,false,monotonic100ns(),g)));CHECK(rings==0);      // before the first keyframe nothing is kept
+    CHECK(t.video(frame(1,true,monotonic100ns(),g)));CHECK(rings==1);
+    CHECK(t.video(frame(2,false,monotonic100ns(),g)));CHECK(rings==2);
+    q.invalidate();CHECK(!t.video(frame(3,false,monotonic100ns(),g)));CHECK(rings==2);   // a session that is over rings nothing
+}
+TEST(inbox_without_a_hook_is_what_it_was){
+    SessionInbox q;auto t=q.begin(monotonic100ns());const auto g=t.generation();
+    CHECK(t.video(config(g,monotonic100ns())));CHECK(t.video(frame(0,true,monotonic100ns(),g)));
+    CHECK(q.tryVideo(monotonic100ns()).has_value());
+}
+TEST(inbox_arrival_ends_the_owners_wait){
+    SessionInbox q;auto bell=std::make_shared<pace::Doorbell>();q.onVideoArrival([bell]{bell->ring();});
+    auto t=q.begin(monotonic100ns());const auto g=t.generation();
+    CHECK(t.video(config(g,monotonic100ns())));
+    CHECK(!bell->wait(std::chrono::milliseconds(20)));                       // nothing waits: the wait lasts its time
+    std::thread chiaki([&]{std::this_thread::sleep_for(std::chrono::milliseconds(30));t.video(frame(0,true,monotonic100ns(),g));});
+    const auto start=std::chrono::steady_clock::now();
+    CHECK(bell->wait(std::chrono::seconds(10)));
+    CHECK(std::chrono::steady_clock::now()-start<std::chrono::seconds(5));
+    chiaki.join();
+    CHECK(q.tryVideo(monotonic100ns()).has_value());                         // and the picture is there to be read
+    CHECK(!bell->wait(std::chrono::milliseconds(20)));                       // one ring, one early end
+}
 TEST(inbox_begin_and_stop_guards){SessionInbox q;THROWS(q.begin(-1));auto t=q.begin(monotonic100ns());THROWS(q.begin(monotonic100ns()));THROWS(q.finishStop());q.invalidate();THROWS(q.begin(monotonic100ns()));q.finishStop();CHECK(q.begin(monotonic100ns()).generation()>t.generation());}
 TEST(inbox_callbacks_race_invalidate){SessionInbox q;auto t=q.begin(monotonic100ns());std::atomic<bool> finish=false;std::thread worker([&]{while(!finish){t.connected();(void)t.audio(audio(0,480,t.generation()));}});q.invalidate();finish=true;worker.join();CHECK(!q.isCurrent(t.generation()));CHECK(!q.tryAudio());q.finishStop();CHECK(q.snapshot().state==SessionState::Idle);}
 TEST(inbox_failed_requires_backend_join){SessionInbox q;auto t=q.begin(monotonic100ns());t.failed(42);THROWS(q.begin(monotonic100ns()));q.invalidate();q.finishStop();CHECK(q.begin(monotonic100ns()).generation()>t.generation());}

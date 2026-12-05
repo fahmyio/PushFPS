@@ -78,6 +78,9 @@ public:
     remoteplay::SessionInbox::Snapshot sessionSnapshot() const;
     std::shared_ptr<const remoteplay::SessionInbox> telemetryInbox()const{return inbox_;}
     void recoverVideo(){flushDecoder();if(token_)inbox_->decodeFailed(token_->generation());}
+    // PushFPS (remoteplay/PushSessionPace.h): called for every picture that arrives and waits to be decoded,
+    // on Chiaki's thread: keep it short. Set before connect(); every connection made afterwards has it.
+    void onVideoArrival(std::function<void()> hook) { arrivalHook_ = std::move(hook); }
 
     const SourceInfo& info() const override { return info_; }
     SourceReadStatus read(pipeline::FramePacket& out, const AVFrame** decodedFrame) override;
@@ -104,6 +107,7 @@ private:
         std::uint64_t sourceIndex, std::uint64_t epoch, bool reset);
 
     std::shared_ptr<remoteplay::SessionInbox> inbox_;
+    std::function<void()> arrivalHook_;   // PushFPS: see onVideoArrival
     remoteplay::ChiakiBackend backend_;
     std::optional<remoteplay::SessionInbox::Token> token_;
     remoteplay::RemotePlayClock clock_;

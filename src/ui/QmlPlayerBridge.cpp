@@ -239,6 +239,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
     applyPreference(QStringLiteral("pushSharpScaling"));
     applyPreference(QStringLiteral("pushCompareSwap"));
     applyPreference(QStringLiteral("pushPadTouches"));   // which touchpad touches the PS5 is sent (remoteplay/PushTouchpad.h)
+    applyPreference(QStringLiteral("pushStreamPhase"));  // a PS5 stream's learned frame generation wait (engine/PushStreamPhase.h)
     applyPreference(QStringLiteral("pushControl"));   // local control: listens only when it was switched on
     applyPreference(QStringLiteral("pushShapeShadows"));   // all six fine-tune values (Preferences.cpp)
     pushValidateHalfApproval();   // PushFlow half precision holds for one card, driver and version (PushFps.cpp)

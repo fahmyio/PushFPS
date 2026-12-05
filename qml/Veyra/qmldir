@@ -123,6 +123,7 @@ PushKbmDialog 1.0 PushKbmDialog.qml
 PushKbmFixRow 1.0 PushKbmFixRow.qml
 PushDiscordRow 1.0 PushDiscordRow.qml
 PushTouchpadRow 1.0 PushTouchpadRow.qml
+PushStreamPhaseRow 1.0 PushStreamPhaseRow.qml
 PushMaximizeButton 1.0 PushMaximizeButton.qml
 PushFoldHead 1.0 PushFoldHead.qml
 PushSection 1.0 PushSection.qml

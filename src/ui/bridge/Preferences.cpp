@@ -5,6 +5,7 @@
 #include "veyra/engine/PushAmbient.h"
 #include "veyra/engine/PushCompareLine.h"
 #include "veyra/engine/PushPresentScaling.h"
+#include "veyra/engine/PushStreamPhase.h"
 #include "veyra/remoteplay/PushTouchpad.h"
 #include "veyra/Brand.h"
 
@@ -350,6 +351,9 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
                                    "pushSharpScaling",
                                    // PushFPS 4.2.1: the split comparison with its sides swapped (engine/PushCompareLine.h).
                                    "pushCompareSwap",
+                                   // PushFPS: a PS5 stream with the capture card's learned frame generation wait
+                                   // (engine/PushStreamPhase.h): off unless switched on.
+                                   "pushStreamPhase",
                                    // PushFPS local control (ui/PushControl.h): off unless switched on.
                                    "pushControl",
                                    // PushFPS Discord status (ui/PushDiscordPresence.h): off unless switched on; the game
@@ -753,6 +757,13 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
         engine::setPushSharpScaling(impl_->prefBool("pushSharpScaling", true));   // on unless switched off; read at every frame
     else if (key == QLatin1String("pushCompareSwap"))
         engine::setPushCompareSwapped(impl_->prefBool("pushCompareSwap", false));   // off unless switched on; read at every frame
+    else if (key == QLatin1String("pushStreamPhase")) {
+        // Off unless switched on, and off for a run started with --safe-mode. Read by the engine when a PS5
+        // stream starts, so a change counts from the next connection.
+        const bool on = impl_->prefBool("pushStreamPhase", false) && !pushflow2::emergencyOff();
+        if (engine::pushStreamPhase() != on) veyra::log::info("stream-phase", std::format("switch={} (counts from the next PS5 connection)", on));
+        engine::setPushStreamPhase(on);
+    }
     else if (key == QLatin1String("pushPadTouches"))   // every touch unless chosen; read by the controller reader at every poll
         remoteplay::touchpad::setMode(remoteplay::touchpad::modeOf(impl_->prefInt("pushPadTouches", 0)));
     else if (key == QLatin1String("pushHudStill")) {

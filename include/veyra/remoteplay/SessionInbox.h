@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 #include "VideoIngress.h"
+#include <functional>
 #include <memory>
 #include <stdexcept>
 namespace veyra::remoteplay {
@@ -52,6 +53,10 @@ public:
     void frameDecoded(HostTime now);
     void decoderBackend(bool hardware,bool fallback);
     void streamProfile(VideoProfile profile);
+    // PushFPS (PushSessionPace.h): called for every picture the queue accepted, on the callback's thread and
+    // inside this inbox's lock, so it must be short and must not call back into the inbox. It is how the
+    // session's owner hears of a picture without sleeping through its arrival. Set it before begin().
+    void onVideoArrival(std::function<void()> hook);
 private:
     std::shared_ptr<Shared> shared_;
 };

@@ -5,8 +5,8 @@
 // (which sends them to the console). Pure: no clock, no lock, no device; the caller holds its own
 // lock and hands in its own clock.
 //
-// What goes wrong without care. The interface reads the pad about 125 times a second and the
-// owner sends one state each time round its loop. When the owner falls behind (the decoder has a
+// What goes wrong without care. The interface reads the pad about 250 times a second (125 until
+// PushSessionPace.h) and the owner sends a state that waits at each pass of its loop. When the owner falls behind (the decoder has a
 // backlog), whole states queue up: every one of them is sent late, and when the oldest had waited
 // 100 ms the queue used to answer with a neutral state, sticks centred and everything released,
 // although fresh states stood right behind it. That is the stutter people felt in a held trigger.

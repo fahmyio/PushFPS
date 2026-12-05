@@ -32996,6 +32996,24 @@
    "ru": "Включено: начинает работать, когда воспроизводится изображение с включённой генерацией кадров"
   },
   {
+   "zh": "已开启：补帧的等待时间按显卡实际需要来定，下次连接生效。如果画面变得不流畅，请关闭",
+   "src": "qml/PushStreamPhaseRow.qml",
+   "zh-TW": "已開啟：補幀的等待時間依顯示卡實際需要而定，下次連線生效。如果畫面變得不流暢，請關閉",
+   "en": "On: the frame generation wait follows what your graphics card really needs, from the next connection. If the picture stops looking smooth, switch it off",
+   "ja": "オン：フレーム生成の待ち時間は、グラフィックカードが実際に必要とする長さになります。次回の接続から反映されます。映像がなめらかでなくなったらオフにしてください",
+   "ko": "켜짐: 프레임 생성 대기 시간이 그래픽 카드에 실제로 필요한 만큼으로 정해집니다. 다음 연결부터 적용됩니다. 영상이 부드럽지 않게 되면 끄세요",
+   "nl": "Aan: de wachttijd van framegeneratie volgt wat je grafische kaart echt nodig heeft, vanaf de volgende verbinding. Zet dit uit als het beeld niet meer vloeiend is",
+   "de": "Ein: Die Wartezeit der Frame-Generierung richtet sich nach dem, was deine Grafikkarte wirklich braucht, ab der nächsten Verbindung. Schalte es aus, wenn das Bild nicht mehr flüssig wirkt",
+   "es": "Activado: la espera de la generación de fotogramas se ajusta a lo que tu tarjeta gráfica necesita de verdad, desde la próxima conexión. Si la imagen deja de verse fluida, desactívalo",
+   "fr": "Activé : l'attente de la génération d'images suit ce dont votre carte graphique a réellement besoin, dès la prochaine connexion. Si l'image n'est plus fluide, désactivez-le",
+   "it": "Attivo: l'attesa della generazione dei fotogrammi segue ciò che serve davvero alla tua scheda grafica, dalla prossima connessione. Se l'immagine non è più fluida, disattivalo",
+   "pt-BR": "Ativado: a espera da geração de quadros segue o que a sua placa de vídeo realmente precisa, a partir da próxima conexão. Se a imagem deixar de ficar fluida, desative",
+   "tr": "Açık: kare oluşturma beklemesi, bir sonraki bağlantıdan itibaren ekran kartınızın gerçekten ihtiyaç duyduğu süreye göre belirlenir. Görüntü akıcılığını kaybederse kapatın",
+   "ar": "مفعّل: مدة انتظار توليد الإطارات تتبع ما تحتاجه بطاقة الرسوميات فعلاً، ابتداءً من الاتصال التالي. إذا لم تعد الصورة سلسة فأوقف هذا الخيار",
+   "pl": "Włączone: czas oczekiwania przy generowaniu klatek zależy od tego, ile naprawdę potrzebuje karta graficzna, od następnego połączenia. Jeśli obraz przestanie być płynny, wyłącz tę opcję",
+   "ru": "Включено: время ожидания при генерации кадров определяется тем, сколько действительно нужно видеокарте, начиная со следующего подключения. Если изображение перестанет быть плавным, выключите"
+  },
+  {
    "zh": "已开启：设置和截图保存在程序旁边的文件夹里",
    "src": "portable/app/qml/SettingsPage.qml",
    "zh-TW": "已開啟：設定和截圖儲存在程式旁邊的資料夾裡",
@@ -35388,6 +35406,24 @@
    "ar": "تشغيل تكبير الدقة",
    "pl": "Włącz skalowanie",
    "ru": "Включить масштабирование"
+  },
+  {
+   "zh": "开启补帧时，每一帧真实画面都要等下一帧到达后才显示。PS5 串流一直固定等一整帧游戏画面再加处理时间；打开后只等显卡实际需要的时间，和采集卡一样。下次连接生效",
+   "src": "qml/PushStreamPhaseRow.qml",
+   "zh-TW": "開啟補幀時，每一幀真實畫面都要等下一幀到達後才顯示。PS5 串流一直固定等一整幀遊戲畫面再加處理時間；開啟後只等顯示卡實際需要的時間，和擷取卡一樣。下次連線生效",
+   "en": "With frame generation on, each real frame is held until the next one has arrived. A PS5 stream has always held it for one whole game frame plus the processing time. Switched on, it is held only as long as your graphics card really needs, as with a capture card. Applies at the next connection",
+   "ja": "フレーム生成がオンのとき、実際のフレームは次のフレームが届くまで表示を待ちます。PS5 ストリーミングではこれまで、ゲームの 1 フレーム分と処理時間を常に待っていました。オンにすると、キャプチャーカードと同じように、グラフィックカードが実際に必要とする時間だけ待ちます。次回の接続から反映されます",
+   "ko": "프레임 생성이 켜져 있으면 실제 프레임은 다음 프레임이 도착할 때까지 기다렸다가 표시됩니다. PS5 스트리밍은 지금까지 항상 게임 한 프레임 전체와 처리 시간만큼 기다렸습니다. 켜면 캡처 카드와 마찬가지로 그래픽 카드에 실제로 필요한 시간만 기다립니다. 다음 연결부터 적용됩니다",
+   "nl": "Met framegeneratie aan wordt elk echt frame vastgehouden tot het volgende er is. Een PS5-stream hield het altijd één heel gameframe plus de verwerkingstijd vast. Ingeschakeld wordt het alleen vastgehouden zolang je grafische kaart echt nodig heeft, net als bij een capturekaart. Geldt vanaf de volgende verbinding",
+   "de": "Bei eingeschalteter Frame-Generierung wird jedes echte Bild zurückgehalten, bis das nächste da ist. Ein PS5-Stream hat es bisher immer ein ganzes Spielbild plus die Verarbeitungszeit zurückgehalten. Eingeschaltet wird es nur so lange zurückgehalten, wie deine Grafikkarte wirklich braucht, wie bei einer Capture-Karte. Gilt ab der nächsten Verbindung",
+   "es": "Con la generación de fotogramas activada, cada fotograma real se retiene hasta que llega el siguiente. Un stream de PS5 siempre lo ha retenido un fotograma entero del juego más el tiempo de procesamiento. Al activarlo, solo se retiene el tiempo que tu tarjeta gráfica necesita de verdad, como con una capturadora. Se aplica en la próxima conexión",
+   "fr": "Quand la génération d'images est activée, chaque image réelle est retenue jusqu'à l'arrivée de la suivante. Un stream PS5 l'a toujours retenue pendant une image entière du jeu plus le temps de traitement. Une fois activé, elle n'est retenue que le temps dont votre carte graphique a réellement besoin, comme avec une carte d'acquisition. S'applique à la prochaine connexion",
+   "it": "Con la generazione dei fotogrammi attiva, ogni fotogramma reale viene trattenuto finché non arriva il successivo. Uno streaming PS5 lo ha sempre trattenuto per un intero fotogramma di gioco più il tempo di elaborazione. Attivandolo, viene trattenuto solo per il tempo che serve davvero alla tua scheda grafica, come con una scheda di acquisizione. Vale dalla prossima connessione",
+   "pt-BR": "Com a geração de quadros ativada, cada quadro real fica retido até o próximo chegar. Um streaming do PS5 sempre o reteve por um quadro inteiro do jogo mais o tempo de processamento. Ativado, ele fica retido só pelo tempo que a sua placa de vídeo realmente precisa, como com uma placa de captura. Vale a partir da próxima conexão",
+   "tr": "Kare oluşturma açıkken her gerçek kare, bir sonraki kare gelene kadar bekletilir. PS5 yayını bunu şimdiye kadar hep tam bir oyun karesi ve işleme süresi kadar bekletti. Açıldığında, yakalama kartında olduğu gibi yalnızca ekran kartınızın gerçekten ihtiyaç duyduğu süre kadar bekletilir. Bir sonraki bağlantıda geçerli olur",
+   "ar": "عند تشغيل توليد الإطارات يُحتجز كل إطار حقيقي إلى أن يصل الإطار التالي. كان بث PS5 يحتجزه دائماً لمدة إطار كامل من اللعبة مع زمن المعالجة. عند التفعيل يُحتجز فقط للمدة التي تحتاجها بطاقة الرسوميات فعلاً، كما في بطاقة الالتقاط. يُطبّق عند الاتصال التالي",
+   "pl": "Przy włączonym generowaniu klatek każda prawdziwa klatka jest wstrzymywana, aż nadejdzie następna. Strumień z PS5 zawsze wstrzymywał ją na całą klatkę gry plus czas przetwarzania. Po włączeniu jest wstrzymywana tylko tak długo, jak naprawdę potrzebuje karta graficzna, tak jak przy karcie przechwytującej. Działa od następnego połączenia",
+   "ru": "При включённой генерации кадров каждый настоящий кадр удерживается, пока не придёт следующий. Трансляция PS5 всегда удерживала его на целый кадр игры плюс время обработки. Если включить, он удерживается только столько, сколько действительно нужно видеокарте, как с картой захвата. Применяется со следующего подключения"
   },
   {
    "zh": "开启调控",
@@ -47829,6 +47865,24 @@
    "ar": "Sharper",
    "pl": "Sharper Przewodniczący",
    "ru": "Шарпер"
+  },
+  {
+   "zh": "更短的补帧等待",
+   "src": "qml/PushStreamPhaseRow.qml",
+   "zh-TW": "更短的補幀等待",
+   "en": "Shorter frame generation wait",
+   "ja": "フレーム生成の待ち時間を短くする",
+   "ko": "프레임 생성 대기 시간 단축",
+   "nl": "Kortere wachttijd bij framegeneratie",
+   "de": "Kürzere Wartezeit bei Frame-Generierung",
+   "es": "Espera más corta en la generación de fotogramas",
+   "fr": "Attente plus courte pour la génération d'images",
+   "it": "Attesa più breve per la generazione dei fotogrammi",
+   "pt-BR": "Espera mais curta na geração de quadros",
+   "tr": "Kare oluşturmada daha kısa bekleme",
+   "ar": "انتظار أقصر عند توليد الإطارات",
+   "pl": "Krótsze oczekiwanie przy generowaniu klatek",
+   "ru": "Более короткое ожидание при генерации кадров"
   },
   {
    "zh": "更细的设置在专业模式里，录制和直播各有自己的页面。想再看一遍引导，点首页下方的「查看新手引导」。",

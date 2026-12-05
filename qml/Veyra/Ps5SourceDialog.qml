@@ -190,6 +190,9 @@ DialogLayer {
                 onPicked: id => veyra.ps5Set("sampling", Number(id))
             }
         }
+        // PushFPS: the frame generation wait of a PS5 stream as short as the graphics card allows
+        // (PushStreamPhaseRow.qml). Off unless switched on; counts from the next connection.
+        PushStreamPhaseRow {}
         VRow {
             label: qsTr("仅观看")
             hint: qsTr("不向 PS5 转发电脑手柄输入")

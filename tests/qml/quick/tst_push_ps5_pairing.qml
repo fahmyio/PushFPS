@@ -148,6 +148,28 @@ Item {
             compare(backend.preferences.pushPadTouches, 0)
             backend.preferences = ({})
         }
+        // PushFPS (engine/PushStreamPhase.h): the learned frame generation wait for a PS5 stream. Off unless
+        // switched on; the switch writes its preference and the row says which way it stands.
+        function test_shorter_frame_generation_wait_is_off_unless_switched_on() {
+            backend.preferences = ({})
+            const row = findChild(panel, "ps5-stream-phase-row"); verify(row !== null, "the row is in the PS5 window")
+            const sw = findChild(row, "ps5-stream-phase"); verify(sw !== null)
+            verify(!sw.checked, "nothing saved: off, the wait every version had")
+            verify(row.hint.indexOf(qsTr("开启补帧时，每一帧真实画面都要等下一帧到达后才显示。")) === 0, row.hint)
+            sw.toggled(true)
+            compare(backend.preferences.pushStreamPhase, true)
+            tryCompare(sw, "checked", true)
+            verify(row.hint.indexOf(qsTr("已开启：补帧的等待时间按显卡实际需要来定")) === 0, row.hint)
+            sw.toggled(false)
+            compare(backend.preferences.pushStreamPhase, false)
+            tryCompare(sw, "checked", false)
+            // Only a saved "on" switches it on: anything else a file could hold leaves it off.
+            for (const odd of [1, "true", "on", null]) {
+                backend.preferences = ({ pushStreamPhase: odd })
+                verify(!sw.checked, "not on for " + JSON.stringify(odd))
+            }
+            backend.preferences = ({})
+        }
         function test_pc_microphone_switch_follows_the_form_and_view_only() {
             const row = findChild(panel, "ps5-mic-row")
             const sw = findChild(panel, "ps5-mic")

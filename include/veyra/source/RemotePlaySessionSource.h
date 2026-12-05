@@ -3,6 +3,7 @@
 #include "veyra/sink/CaptureAudioSession.h"
 #include "veyra/remoteplay/ControllerQueue.h"
 #include "veyra/remoteplay/PresentedArrivals.h"
+#include "veyra/remoteplay/PushSessionPace.h"
 #include <atomic>
 #include <condition_variable>
 #include <deque>
@@ -14,7 +15,15 @@ namespace veyra::source {
 // busy. Only already-decoded presentation opportunities use the latest slot.
 class RemotePlaySessionSource final : public IFrameSource {
 public:
-    ~RemotePlaySessionSource() override { close(); }
+    RemotePlaySessionSource();
+    ~RemotePlaySessionSource() override;
+    RemotePlaySessionSource(const RemotePlaySessionSource&) = delete;
+    RemotePlaySessionSource& operator=(const RemotePlaySessionSource&) = delete;
+    // PushFPS: a Windows event (a HANDLE, auto reset; null if it could not be made) that is set whenever a
+    // decoded picture is handed over for read(). With the PS5 stream's learned wait switched on
+    // (engine/PushStreamPhase.h) the engine waits on it beside its own timer, as it waits on a capture card's,
+    // so a picture is not left lying until the engine's next look.
+    void* frameEvent() const noexcept { return frameEvent_; }
     bool connect(RemotePlayConnectDesc desc);
     // True while the owner loop, including its reconnect retries, still runs.
     bool alive() const { return alive_.load(); }
@@ -76,6 +85,10 @@ private:
     std::shared_ptr<const remoteplay::SessionInbox> telemetryInbox_;
     // PushFPS: what waits to be sent to the console, and the rules for it (remoteplay/ControllerQueue.h).
     remoteplay::ControllerQueue controllers_;
+    // PushFPS (remoteplay/PushSessionPace.h): what ends the owner's wait between passes. Shared with the
+    // callbacks that ring it, so none of them can ring something that is gone.
+    std::shared_ptr<remoteplay::pace::Doorbell> bell_ = std::make_shared<remoteplay::pace::Doorbell>();
+    void* frameEvent_ = nullptr;
     std::string pin_;
     uint64_t skipped_=0;
     Rates rates_;

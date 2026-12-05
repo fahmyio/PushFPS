@@ -2570,6 +2570,74 @@
     }
    ],
    "needs_hardware": "a DualSense on the PC and a PS5 game over Remote Play that takes a touch for a click of the touchpad"
+  },
+  {
+   "id": "F94",
+   "what": "A PS5 session does not keep a press or a picture waiting for its own clockwork: the pad is read every 4 ms, a state that waits is sent at the owner's next pass and the pass begins when the state is handed in or a picture arrives (never a spin, and the controller queue's own rules untouched); and a PS5 stream can be given the capture card's learned frame generation wait by a switch that starts off, with which off the engine takes the statements it always took",
+   "guards": [
+    {
+     "file": "tests/unit/PushSessionPaceTests.cpp",
+     "ci": "veyra_push_session_pace_tests",
+     "contains": "Now: the read is the whole wait. Nothing is added after it."
+    },
+    {
+     "file": "tests/unit/PushSessionPaceTests.cpp",
+     "ci": "veyra_push_session_pace_tests",
+     "contains": "Presses and releases reach the console in the order they"
+    },
+    {
+     "file": "tests/unit/PushSessionPaceTests.cpp",
+     "ci": "veyra_push_session_pace_tests",
+     "contains": "The owner can never spin"
+    },
+    {
+     "file": "tests/unit/PushSessionPaceTests.cpp",
+     "ci": "veyra_push_session_pace_tests",
+     "contains": "so the queue's silence rule lets go of a held button once its patience has passed"
+    },
+    {
+     "file": "tests/remoteplay/CoreTests.cpp",
+     "ci": "veyra_remoteplay_core_tests",
+     "contains": "TEST(inbox_arrival_hook_only_for_pictures_that_wait)"
+    },
+    {
+     "file": "tests/remoteplay/CoreTests.cpp",
+     "ci": "veyra_remoteplay_core_tests",
+     "contains": "TEST(inbox_arrival_ends_the_owners_wait)"
+    },
+    {
+     "file": "tests/unit/PushStreamPhaseTests.cpp",
+     "ci": "veyra_push_stream_phase_tests",
+     "contains": "Only a PS5 stream, and only when asked"
+    },
+    {
+     "file": "tests/unit/PushStreamPhaseTests.cpp",
+     "ci": "veyra_push_stream_phase_tests",
+     "contains": "Without that allowance the learned wait never passes the fixed one"
+    },
+    {
+     "file": "tests/qml/quick/tst_push_ps5_pairing.qml",
+     "ci": "tst_push_ps5_pairing",
+     "contains": "test_shorter_frame_generation_wait_is_off_unless_switched_on"
+    },
+    {
+     "file": "src/source/RemotePlaySessionSource.cpp",
+     "contains": "if(padPace.due(padNow,controllers_.pending())){controller=takeControllerLocked(padNow);padPace.taken(padNow);send=true;}"
+    },
+    {
+     "file": "src/source/RemotePlaySessionSource.cpp",
+     "contains": "bell_->wait(std::chrono::milliseconds(1));"
+    },
+    {
+     "file": "src/engine/EngineController.cpp",
+     "contains": "const bool streamPhase=pushStreamPhaseFor(isRemote,pushStreamPhase());"
+    },
+    {
+     "file": "src/ui/bridge/Preferences.cpp",
+     "contains": "const bool on = impl_->prefBool(\"pushStreamPhase\", false) && !pushflow2::emergencyOff();"
+    }
+   ],
+   "needs_hardware": "a PS5 stream with frame generation on a real graphics card, and a controller: the built-in PS5 latency test before and after"
   }
  ]
 }

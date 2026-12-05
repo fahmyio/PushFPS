@@ -33,6 +33,7 @@
 #include "veyra/engine/DisplayFgBudget.h"
 #include "veyra/engine/PushAdaptiveFg.h"
 #include "veyra/engine/PushPacingRepair.h"
+#include "veyra/engine/PushStreamPhase.h"
 #include "veyra/source/MediaFileSource.h"
 #include "veyra/source/CaptureCardSource.h"
 #include "veyra/source/DeckLinkCapture.h"
@@ -548,8 +549,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
     auto remote=remoteRequest?std::make_shared<source::RemotePlaySessionSource>():nullptr;
     const bool isRemote=bool(remote);
     {std::lock_guard lock(mutex_);activeRemote_=remote;}
+    // PushFPS (engine/PushStreamPhase.h): set when a decoded PS5 picture waits to be read. With the switch on,
+    // the wait for the next picture ends there, as a capture card's arrival ends it.
+    const HANDLE streamFrameEvent=remote?static_cast<HANDLE>(remote->frameEvent()):nullptr;
 #else
     (void)remoteRequest;const bool isRemote=false;
+    const HANDLE streamFrameEvent=nullptr;
 #endif
 #ifdef VEYRA_ENABLE_MOONLIGHT
     auto moon=moonlightRequest?std::make_shared<source::MoonlightSessionSource>():nullptr;
@@ -1318,7 +1323,15 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             LiveFgRejectionHold fgRejectionHold;uint64_t fgHeldPairs=0,fgHeldProbes=0;
             // VEYRA_TEST_ADAPTIVE_SCREEN_PHASE=1 and VEYRA_TEST_ARRIVAL_JITTER_MS=<sd> give
             // window capture what a USB card has: this phase and a late callback.
-            const bool adaptiveCapturePhase=(physicalCapture||testReplayAsCard||(isScreen&&GetEnvironmentVariableW(L"VEYRA_TEST_ADAPTIVE_SCREEN_PHASE",nullptr,0)>0))&&GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_CAPTURE_PHASE",nullptr,0)==0;
+            // PushFPS (engine/PushStreamPhase.h): a PS5 stream takes the same phase when its switch is on. Off,
+            // which is how it starts, streamPhase is false and every statement below is the one it was.
+            const bool streamPhase=pushStreamPhaseFor(isRemote,pushStreamPhase());
+            // The learned phase is only as good as the moments this thread sees: with the switch on, a decoded
+            // picture and a frame the graphics card has finished wake it, as a capture card's do. Off, it looks
+            // once a timer slice, as it did.
+            const bool readyWake=physicalCapture||streamPhase;
+            if(isRemote)veyra::log::info("stream-phase",std::format("learned frame generation wait for this PS5 stream={} (off: one game frame and the processing time, as always; on: what a capture card's pairs get)",streamPhase));
+            const bool adaptiveCapturePhase=(physicalCapture||testReplayAsCard||streamPhase||(isScreen&&GetEnvironmentVariableW(L"VEYRA_TEST_ADAPTIVE_SCREEN_PHASE",nullptr,0)>0))&&GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_CAPTURE_PHASE",nullptr,0)==0;
             static const double testArrivalJitterMs=[]{wchar_t v[16]{};return GetEnvironmentVariableW(L"VEYRA_TEST_ARRIVAL_JITTER_MS",v,16)?std::clamp(_wtof(v),0.0,10.0):0.0;}();
             uint32_t testArrivalSeed=7;int64_t testCardStart=0;double testCardFirstPtsMs=0;
             const unsigned testReplayDropEvery=[]{wchar_t value[16]{};return GetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_DROP_EVERY",value,16)?unsigned(std::clamp(_wtoi(value),0,120)):0u;}();
@@ -1590,8 +1603,8 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             bool processingGraph=false;
             auto waitLive=[&]{
                 const auto due=liveScheduler?liveScheduler->wakeAt():0;
-                const auto arrivalEvent=physicalCapture?captureSource.frameEvent():nullptr;
-                const auto readyEvent=physicalCapture?gpuReadyEvent.handle:nullptr;
+                const auto arrivalEvent=physicalCapture?captureSource.frameEvent():streamPhase?streamFrameEvent:nullptr;
+                const auto readyEvent=readyWake?gpuReadyEvent.handle:nullptr;
                 if(preciseDeadlines&&liveScheduler&&liveScheduler->preciseWake()){
                     deadlineWait.until(due,arrivalEvent,readyEvent,[&]{return stop_||(paused_&&!seekPreviewPending)||seekSeconds_>=0;});
                 }else deadlineWait.slice(due>host100ns()?std::min(1.0,double(due-host100ns())/10000):1.0,arrivalEvent,readyEvent);
@@ -3239,10 +3252,12 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     watch->predictedGpuStart100ns=std::chrono::duration_cast<std::chrono::nanoseconds>(processStart.time_since_epoch()).count()/100+int64_t(queuedGpuMs*10000);
                     watch->captureArrival=captureArrival;watch->presentationGeneration=jobGeneration;
                     // Learn enough phase for early content-clock deadlines on late capture slots.
-                    watch->phaseAnchor=smoothContentAnchor?presentAnchorFor(out.batch.b100ns):captureArrival;
+                    // PushFPS (engine/PushStreamPhase.h): a stream's pair is anchored on its decoding, so that is
+                    // where its readiness is counted from. Without the switch this is captureArrival, as it was.
+                    watch->phaseAnchor=smoothContentAnchor?presentAnchorFor(out.batch.b100ns):pushPhaseAnchor(streamPhase,liveInputReady,captureArrival);
                     watch->reflexFrame=currentReflexFrame;
                     pendingCompletions.push_back(watch);
-                    if(physicalCapture&&gpuReadyEvent.handle)for(unsigned i=0;i<out.batch.count;++i){
+                    if(readyWake&&gpuReadyEvent.handle)for(unsigned i=0;i<out.batch.count;++i){
                         const auto& lease=out.batch.frames[i].lease;
                         if(lease&&lease->readyFenceObject&&lease->readyFence)lease->readyFenceObject->SetEventOnCompletion(lease->readyFence,gpuReadyEvent.handle);
                     }

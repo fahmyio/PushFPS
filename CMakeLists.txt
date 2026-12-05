@@ -1248,6 +1248,16 @@ target_include_directories(veyra_push_wake_tests PRIVATE ${CMAKE_CURRENT_SOURCE_
 add_executable(veyra_push_touchpad_tests tests/unit/PushTouchpadTests.cpp)
 target_compile_features(veyra_push_touchpad_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_push_touchpad_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# PushFPS: how the owner of a PS5 session waits and when it sends the controller (remoteplay/PushSessionPace.h,
+# pure, with the real controller queue; also builds with g++ -pthread).
+add_executable(veyra_push_session_pace_tests tests/unit/PushSessionPaceTests.cpp)
+target_compile_features(veyra_push_session_pace_tests PRIVATE cxx_std_20)
+target_include_directories(veyra_push_session_pace_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+# PushFPS: a PS5 stream with the capture card's learned frame generation wait (engine/PushStreamPhase.h, pure,
+# with the engine's own phase class; also builds with g++).
+add_executable(veyra_push_stream_phase_tests tests/unit/PushStreamPhaseTests.cpp)
+target_compile_features(veyra_push_stream_phase_tests PRIVATE cxx_std_20)
+target_include_directories(veyra_push_stream_phase_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 add_executable(veyra_push_free_sync_tests tests/unit/PushFreeSyncTests.cpp)
 target_compile_features(veyra_push_free_sync_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_push_free_sync_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

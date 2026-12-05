@@ -13,6 +13,7 @@ struct SessionInbox::Shared {
     uint64_t decodedFrames=0,receivedBytes=0,framesLost=0,referenceRecoveryEvents=0;
     bool hardwareDecode=false,decodeFallback=false,decodeConfirmed=false;
     VideoProfile requestedProfile;
+    std::function<void()> arrival;   // PushFPS: see onVideoArrival
     struct Sample {HostTime time;double value;};
     std::deque<Sample> received,decoded,decodeTimes,ingressWait;
     static void add(std::deque<Sample>& q,HostTime now,double value){
@@ -68,7 +69,10 @@ bool SessionInbox::Token::video(VideoSample sample)const noexcept{
     try{auto s=shared_.lock();if(!s)return false;std::lock_guard l(s->mutex);if(!s->current(generation_))return false;
         if(sample.generation!=generation_)return false;
         if(sample.kind==SampleKind::AccessUnit){s->lastVideo=monotonic100ns();s->receivedBytes+=sample.payload.bytes().size();s->framesLost+=std::max(0,sample.framesLost);s->referenceRecoveryEvents+=sample.referenceRecovered?1:0;Shared::add(s->received,s->lastVideo,double(sample.payload.bytes().size()));}
-        const auto r=s->video.push(std::move(sample),monotonic100ns());return r==PushStatus::Accepted||r==PushStatus::ConfigStored;
+        const auto r=s->video.push(std::move(sample),monotonic100ns());
+        // PushFPS: a picture waits for the owner now; tell it (PushSessionPace.h).
+        if(r==PushStatus::Accepted&&s->arrival)s->arrival();
+        return r==PushStatus::Accepted||r==PushStatus::ConfigStored;
     }catch(...){failed(-1001);return false;}
 }
 bool SessionInbox::Token::audio(PcmBlock block)const noexcept{
@@ -88,6 +92,7 @@ void SessionInbox::Token::failed(int code)const noexcept{
         s->error=code;s->state=SessionState::Failed;s->accepting=false;s->video.close();s->audio.close();
     }catch(...){}
 }
+void SessionInbox::onVideoArrival(std::function<void()> hook){auto& s=*shared_;std::lock_guard lock(s.mutex);s.arrival=std::move(hook);}
 void SessionInbox::decoderBackend(bool hardware,bool fallback){
     auto& s=*shared_;std::lock_guard lock(s.mutex);s.hardwareDecode=hardware;s.decodeFallback=fallback;s.decodeConfirmed=true;
 }
